@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "e91011e6-57c7-4384-8664-8ee970641146",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "E:\\side_projects\\datalab-inspire-OCR\\.archify\\workflow-datalab-ocr-recreate-20261117-112514\\candidate.json",
+  "output": "E:\\side_projects\\datalab-inspire-OCR\\.archify\\workflow-datalab-ocr-recreate-20261117-112514\\datalab-ocr-recreate.html",
+  "specification": {
+    "sha256": "27b556bcbf58af71051bd322818edc08e560a0e1be333c38fd16654741eeead0",
+    "bytes": 9451
+  },
+  "artifact": {
+    "sha256": "f0046fec4e2eaa5a676fd0bd0e525856afb28167803742b8fa825ebe3a82bafa",
+    "bytes": 782297
+  }
+}

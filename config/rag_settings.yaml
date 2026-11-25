@@ -1,0 +1,59 @@
+# 0-VRAM Offline Hybrid RAG & Chemical Entity Grounding Configuration
+# Target Host: Desktop Workstation Rig 2 only (Drive D:, Intel i7-12700, 32GB RAM, RTX 2080 Ti 22GB Mod + AMD RX 9060 XT 16GB).
+# Ground Truth Pipeline Spec: config/dual_gpu_pipeline.yaml & docs/GROUND_TRUTH_ARCHITECTURE.md
+airgap:
+  hf_hub_offline: true
+  transformers_offline: true
+  do_not_track: true
+  allowed_local_hosts:
+    - "127.0.0.1"
+    - "localhost"
+    - "::1"
+
+cpu_runtime:
+  # Intel Core i7-12700 (8 P-cores + 4 E-cores / 20 Threads)
+  intra_op_num_threads: 12
+  inter_op_num_threads: 2
+  execution_mode: "sequential"
+  providers:
+    - "CPUExecutionProvider"
+
+paths:
+  lancedb_dir: "data/lancedb"
+  chem_sqlite_path: "data/chem_glossary.sqlite"
+  chem_duckdb_path: "data/chem_analytics.duckdb"
+  manifest_sqlite_path: "data/ingest_manifest.sqlite"
+  figures_dir: "data/assets/figures"
+  custom_dict_path: "config/custom_chem_thai_words.txt"
+  onnx_bge_m3_dir: "D:/Download_hub/hf_cache/hub/BAAI-bge-m3/onnx"
+  onnx_reranker_dir: "D:/Download_hub/onnx_models/bge-reranker-v2-m3"
+  # Reference source for scripts/export_onnx_models.py --only rerank --local-files-only:
+  # hf_reranker_source_dir: "D:/Download_hub/hf_cache/hub/BAAI-bge-reranker-v2-m3-safetensors"
+
+chunking:
+  max_tokens: 1500
+  overlap_tokens: 120
+  repeat_thead: true
+
+retrieval:
+  embedding_dim: 1024
+  max_seq_length: 8192
+  dense_top_k: 20
+  bm25_top_k: 20
+  rrf_top_k: 30
+  rerank_top_k: 5
+  entity_top_k: 5
+  entity_score_cutoff: 55.0
+  rrf_k: 60
+  prefer_docling: true
+  # Set to true on Rig 2 after running scripts/export_onnx_models.py
+  require_onnx_models: false
+
+# Phase-2 RTX 2080 Ti CUDA llama-server A/B repair candidates: gemma-4-26B-A4B-it-qat-UD-Q4_K_XL vs Qwen3.6-35B-A3B-UD-IQ4_XS
+# See config/dual_gpu_pipeline.yaml (GPU 1 RX 9060 XT closed-loop re-verification runs on http://127.0.0.1:8082/v1)
+local_llm:
+  llama_server_base_url: "http://127.0.0.1:8080/v1"
+  caption_model: "local-vlm"
+  correction_model: "local-llm"
+  timeout_seconds: 120.0
+  temperature: 0.0

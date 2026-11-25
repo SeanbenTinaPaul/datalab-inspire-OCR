@@ -1,0 +1,154 @@
+# Finalized 2-Phase Dual-GPU OCR -> Triage -> Hybrid-RAG Repair Pipeline Configuration
+# Canonical Reference: docs/GROUND_TRUTH_ARCHITECTURE.md
+# Status: Locked declarative spec for Desktop Workstation Rig 2 (2026-11-25)
+
+version: "2026-11-25"
+
+target_host:
+  name: "Desktop Workstation Rig 2"
+  os: "Windows 11"
+  storage_drive: "D:"
+  cpu: "Intel Core i7-12700 (8P+4E, 20 threads)"
+  ram_gb: 32
+  gpu0:
+    device: "NVIDIA RTX 2080 Ti 22 GB Mod"
+    arch: "sm_75 (Turing)"
+    backend: "CUDA 12.6 / llama-server-cuda"
+    usable_vram_gib: 22.0
+    native_bf16_tensor_cores: false
+    prefer_mmproj_dtype: "F16"
+    kv_cache_type: "q8_0" # Never set bf16 on Turing sm_75
+  gpu1:
+    device: "AMD Radeon RX 9060 XT 16 GB"
+    arch: "gfx1200 (RDNA 4)"
+    backend: "ROCm HIP (isolated from CUDA)"
+    usable_vram_gib: 15.4
+    native_bf16: true
+    display_attached: false # Monitor MUST stay on i7-12700 iGPU or RTX 2080 Ti
+
+policies:
+  false_negative_priority: true # False negatives hurt more than extra runtime/complexity
+  sole_layout_authority: "phase1.model1_primary_ocr" # Eliminates dual-OCR bbox conflicts
+  model2_blind_image_only: true # Model 2 NEVER sees Model 1 text (prevents confirmation bias)
+  process_level_gpu0_swap: true # Terminate Phase-1 Chandra OS process before Phase-2 llama-server
+  block_crop_padding_px: 12 # Prevent clipping Thai upper tone marks/vowels
+  airgap_loopback_only: true
+
+phase1:
+  description: "100-page streaming overlap: GPU 0 Chandra-OCR-2 + GPU 1 blind Model 2 + CPU deterministic triage"
+  pdf_render:
+    engine: "pypdfium2" # 0 VRAM, rendered once per page on CPU
+    default_dpi: 240
+    typhoon_max_long_side_px: 1800 # Exact LANCZOS max dimension for Typhoon OCR 1.5 2B
+
+  model1_primary_ocr:
+    model_id: "datalab-to/chandra-ocr-2"
+    gpu: "gpu0"
+    runtime: "hf-local-cuda"
+    local_path: "D:/AI/model_from_hf/5-11-69/datalab-to-chandra-ocr-2-safetensors"
+    architecture: "Qwen3_5ForConditionalGeneration"
+    owns_layout_bboxes: true
+    process_isolation: true # Dedicated OS worker process for 100% VRAM reclamation on teardown
+
+  model2_blind_verifier:
+    active_slot: "primary"
+    input_mode: "rendered_page_image_only"
+    primary:
+      model_id: "typhoon-ai/typhoon-ocr1.5-2b"
+      gpu: "gpu1"
+      architecture: "Qwen3VLForConditionalGeneration (Qwen3-VL-2B-Instruct)"
+      license: "apache-2.0"
+      runtime: "pytorch-rocm-bf16-or-official-ollama"
+      local_path: "D:/AI/model_from_hf/typhoon-ai-typhoon-ocr1.5-2b-safetensors"
+      avoid_generic_gguf: true # Vendor warns llama.cpp/LM Studio GGUFs lose accuracy vs BF16/official Ollama
+      dtype: "bfloat16"
+      max_image_dim_px: 1800
+      resampling: "LANCZOS"
+      fixed_prompt_only: true
+      prompt: |
+        Extract all text from the image.
+        Instructions:
+        - Only return the clean Markdown.
+        - Do not include any explanation or extra text.
+        - You must include all information on the page.
+
+        Formatting Rules:
+        - Tables: Render tables using <table>...</table> in clean HTML format.
+        - Equations: Render equations using LaTeX syntax with inline ($...$) and block ($$...$$).
+        - Images/Charts/Diagrams: Wrap any clearly defined visual areas (e.g. charts, diagrams, pictures) in:
+
+        <figure>
+        Describe the image's main elements (people, objects, text), note any contextual clues (place, event, culture), mention visible text and its meaning, provide deeper analysis when relevant (especially for financial charts, graphs, or documents), comment on style or architecture if relevant, then give a concise overall summary. Describe in Thai.
+        </figure>
+
+        - Page Numbers: Wrap page numbers in <page_number>...</page_number> (e.g., <page_number>14</page_number>).
+        - Checkboxes: Use ☐ for unchecked and ☑ for checked boxes.
+    secondary:
+      model_id: "PorsukR/P220-ThaiOCR-9B-GGUF"
+      gpu: "gpu1"
+      role_note: "Dense printed Thai table second-opinion & Phase-2 VQA re-verifier (same Qwen3.5 family as Chandra-OCR-2)"
+      architecture: "Qwen3.5-9B"
+      license: "apache-2.0"
+      runtime: "llama-server-rocm-gfx1200"
+      base_url: "http://127.0.0.1:8082/v1"
+      local_model_path: "D:/AI/model_from_hf/5-11-69/models--PorsukR--P220-ThaiOCR-9B-GGUF/snapshots/42f352420ff4aee11761436eb17d7470f71f0671/P220-ThaiOCR-9B-Q8_0.gguf"
+      local_mmproj_path: "D:/AI/model_from_hf/5-11-69/models--PorsukR--P220-ThaiOCR-9B-GGUF/snapshots/42f352420ff4aee11761436eb17d7470f71f0671/mmproj-P220-ThaiOCR-9B-F16.gguf"
+      mmproj_status: "missing_must_pull" # ~0.86 GiB file required before multimodal use
+      image_min_tokens: 64
+      chat_template_kwargs:
+        enable_thinking: false # Critical: trained/evaluated with thinking OFF
+      prompt_th: "อ่านข้อความทั้งหมดในภาพนี้แบบครบถ้วนและตรงตามต้นฉบับ รวมถึงตัวเลข ตาราง หัวข้อ และเนื้อหาทุกส่วน ห้ามสรุป ห้ามข้ามส่วนใด ห้ามเพิ่มคำอธิบาย"
+
+  cpu_triage:
+    alignment_mode: "plain_text_substring_diff"
+    ignore_model2_bboxes: true
+    flag_items_missing: true
+    enable_cas_mod10_check: true
+    enable_table_arithmetic_check: true
+    enable_rag_fuzzy_anomaly_check: true
+    rag_anomaly_score_band: [55.0, 98.0]
+    optional_ocr_error_detector_path: "D:/AI/model_from_hf/5-11-69/datalab-to-ocr_error_detection"
+    audit_ledger_path: "data/phase1_audit_ledger.jsonl"
+
+phase2:
+  description: "Selective Hybrid-RAG + Multimodal System-2 Repair (N=3 tie-breaker) & Closed-Loop Re-Verification"
+  rag_config_path: "config/rag_settings.yaml"
+  gpu0_repair_server:
+    gpu: "gpu0"
+    runtime: "llama-server-cuda"
+    base_url: "http://127.0.0.1:8080/v1"
+    ab_test_enabled: true
+    multimodal_crop_enabled: true
+    kv_cache_type: "q8_0" # Never bf16 on RTX 2080 Ti sm_75
+    candidates:
+      gemma4_26b_a4b_qat:
+        role: "Candidate A (Primary / Uncorrelated Google Family)"
+        local_model_path: "D:/AI/model_from_hf/16-11-69/models--unsloth--gemma-4-26B-A4B-it-qat-GGUF/snapshots/7b92b5b28818151e8669af2e45e88d6086f490dd/gemma-4-26B-A4B-it-qat-UD-Q4_K_XL.gguf"
+        local_mmproj_path: "D:/AI/model_from_hf/16-11-69/models--unsloth--gemma-4-26B-A4B-it-qat-GGUF/snapshots/7b92b5b28818151e8669af2e45e88d6086f490dd/mmproj-F16.gguf"
+        total_weights_gib: 14.38
+        cpu_offload: false
+        enable_mtp: false
+      qwen36_35b_a3b:
+        role: "Candidate B (Challenger)"
+        local_model_path: "D:/AI/model_from_hf/16-11-69/models--unsloth--Qwen3.6-35B-A3B-GGUF/snapshots/a483e9e6cbd595906af30beda3187c2663a1118c/Qwen3.6-35B-A3B-UD-IQ4_XS.gguf"
+        local_mmproj_path: "D:/AI/model_from_hf/16-11-69/models--unsloth--Qwen3.6-35B-A3B-GGUF/snapshots/a483e9e6cbd595906af30beda3187c2663a1118c/mmproj-F16.gguf"
+        total_weights_gib: 17.35
+        cpu_offload: false
+  gpu1_closed_loop_reverify:
+    enabled: true
+    gpu: "gpu1"
+    base_url: "http://127.0.0.1:8082/v1"
+    preferred_verifier: "secondary_p220_vqa_or_primary_typhoon_diff"
+    escalate_flag: "requires_human_review"
+
+rejected_candidates:
+  - model_id: "perplexity-ai/pplx-decider-flash-v1.3"
+    reason: "Thai excluded from 8-language evaluation; System-1 VLM confirmation bias."
+  - model_id: "VrKnight/JEV-9B-GGUF"
+    reason: "Upstream autotrust/JEV-9B drops vision tower; System-1 insufficient for Thai char/tone-mark audit."
+  - model_id: "sionic-ai/PepperOCR-VL"
+    reason: "Weak on handwriting (false-negative disqualifier)."
+  - model_id: "dots-studio/dots.mocr"
+    reason: "Thai handwriting character accuracy only 39.4 (~60.6% CER); admits complex table/formula limits; HF pins transformers==4.51.0 + flash_attention_2."
+  - model_id: "datalab-to/surya-ocr-2.5"
+    reason: "Same Datalab/Qwen3.5 lineage as Chandra-OCR-2; Thai regressed 66.5% -> 60.4%; weak handwriting & fine print."

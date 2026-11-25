@@ -1,0 +1,6167 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Datalab API",
+    "version": ""
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "summary": "Health",
+        "description": "This endpoint is used to check the health of the API.  Returns a JSON object with the key \"status\" set to \"ok\".",
+        "operationId": "health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marker/extraction/gen_schemas": {
+      "post": {
+        "summary": "Generate Extraction Schemas",
+        "description": "For a given file, generate potential extraction schemas.",
+        "operationId": "gen_schemas_api_v1_marker_extraction_gen_schemas_post",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtractionGenSchemasRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InitialResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/convert": {
+      "post": {
+        "summary": "Convert Document",
+        "description": "Convert a PDF, image, or document to markdown, HTML, JSON, or chunks. Use save_checkpoint=true to save parsed state for later /extract or /segment calls.",
+        "operationId": "convert_api_v1_convert_post",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_convert_api_v1_convert_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InitialResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/marker/extraction/gen_schemas/{request_id}": {
+      "get": {
+        "summary": "Extraction Schema Generation Result Check",
+        "description": "Poll this endpoint to check status of an Extraction Schema Generation request and retrieve final results",
+        "operationId": "result_response_api_v1_marker_extraction_gen_schemas__request_id__get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Request Id"
+            }
+          },
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractionGenSchemasResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/convert/{request_id}": {
+      "get": {
+        "summary": "Convert Result Check",
+        "description": "Poll this endpoint to check the status of a Convert request and retrieve the converted document.",
+        "operationId": "result_response_api_v1_convert__request_id__get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Request Id"
+            }
+          },
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkerFinalResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/extract/{request_id}": {
+      "get": {
+        "summary": "Extract Result Check",
+        "description": "Poll this endpoint to check the status of an Extract request and retrieve the extracted structured data.",
+        "operationId": "result_response_api_v1_extract__request_id__get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Request Id"
+            }
+          },
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkerFinalResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/segment/{request_id}": {
+      "get": {
+        "summary": "Segment Result Check",
+        "description": "Poll this endpoint to check the status of a Segment request and retrieve the segmentation results.",
+        "operationId": "result_response_api_v1_segment__request_id__get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Request Id"
+            }
+          },
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkerFinalResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/extract": {
+      "post": {
+        "summary": "Extract Structured Data",
+        "description": "Extract structured data from a document using a JSON schema. Provide a file for end-to-end processing, or a checkpoint_id from a previous /convert call to skip re-parsing.",
+        "operationId": "extract_api_v1_extract_post",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_extract_api_v1_extract_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InitialResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/segment": {
+      "post": {
+        "summary": "Segment Document",
+        "description": "Segment a document into sections using a schema. Returns page ranges for each identified segment. Provide a file for end-to-end processing, or a checkpoint_id from a previous /convert call.",
+        "operationId": "segment_api_v1_segment_post",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_segment_api_v1_segment_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InitialResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/custom_processors/{processor_id}/pipelines": {
+      "get": {
+        "tags": [
+          "Custom Processors"
+        ],
+        "summary": "Get Pipelines Using Processor",
+        "description": "List pipelines (from the Pipeline table) that reference this custom processor\nin their steps JSON.",
+        "operationId": "get_pipelines_using_processor_api_v1_custom_processors__processor_id__pipelines_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "processor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Processor Id"
+            }
+          },
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesUsingProcessorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/custom_pipelines/{processor_id}/pipelines": {
+      "get": {
+        "tags": [
+          "Custom Pipelines (Deprecated)"
+        ],
+        "summary": "Get Pipelines Using Processor",
+        "description": "List pipelines (from the Pipeline table) that reference this custom processor\nin their steps JSON.",
+        "operationId": "get_pipelines_using_processor_api_v1_custom_pipelines__processor_id__pipelines_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "processor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Processor Id"
+            }
+          },
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesUsingProcessorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pipelines/{pipeline_id}/evals": {
+      "post": {
+        "tags": [
+          "evals"
+        ],
+        "summary": "Create Eval",
+        "description": "Run variants of a pipeline on uploaded files or a collection, and compare their outputs.\n\nEach variant runs the pipeline's steps with its Convert settings merged in. When the\nvariants of a document have their outputs, the Eval finds where they differ and\ndecides which variant reads each difference as the page does. Each comparison bills\nat the eval rate.",
+        "operationId": "create_eval_api_v1_pipelines__pipeline_id__evals_post",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pipeline_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pipeline Id"
+            }
+          },
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEvalRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvalResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evals/{eval_id}": {
+      "get": {
+        "tags": [
+          "evals"
+        ],
+        "summary": "Get Eval",
+        "description": "The status of an Eval, each variant's share of the differences, and each document.",
+        "operationId": "get_eval_api_v1_evals__eval_id__get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "eval_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Eval Id"
+            }
+          },
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvalResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evals/{eval_id}/files/{file_id}/differences": {
+      "get": {
+        "tags": [
+          "evals"
+        ],
+        "summary": "Get Eval Differences",
+        "description": "Where the variants read one document differently, and which reading matches the page.\n\nThe differences live in the comparison's stored result, so they expire with it.",
+        "operationId": "get_eval_differences_api_v1_evals__eval_id__files__file_id__differences_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "eval_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Eval Id"
+            }
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "File Id"
+            }
+          },
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvalDifferencesResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evals": {
+      "get": {
+        "tags": [
+          "evals"
+        ],
+        "summary": "List Evals",
+        "description": "The team's Evals, newest first, without per-document results.",
+        "operationId": "list_evals_api_v1_evals_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pipeline_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pipeline Id"
+            }
+          },
+          {
+            "name": "collection_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Collection Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvalListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pipelines": {
+      "post": {
+        "tags": [
+          "pipelines"
+        ],
+        "summary": "Create Pipeline",
+        "description": "Create a new pipeline for the team.\n\nWith reuse_draft=true this is find-or-create: the team's most recent\nunsaved, unarchived pipeline with an identical ordered step-TYPE chain\n(types only \u2014 configs are not compared) is reused instead of minting a\nduplicate. The reused draft's steps are overwritten with the request's\nsteps and the response carries reused=true. Saved pipelines are never\nreused.",
+        "operationId": "create_pipeline_api_v1_pipelines_post",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePipelineRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelineResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "pipelines"
+        ],
+        "summary": "List Pipelines",
+        "description": "List pipelines for the team.",
+        "operationId": "list_pipelines_api_v1_pipelines_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "saved_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Saved Only"
+            }
+          },
+          {
+            "name": "include_archived",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Archived"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelineListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pipelines/executions/{execution_id}": {
+      "get": {
+        "tags": [
+          "pipelines"
+        ],
+        "summary": "Get Pipeline Execution",
+        "description": "Poll execution status. Returns per-step status with lookup keys for partial results.\n\nDecision rule: Check PG PipelineExecution.status first.\n- If terminal (completed/failed): return from PostgreSQL (post-sync, complete data)\n- If running/pending: read Firestore for real-time step status",
+        "operationId": "get_pipeline_execution_api_v1_pipelines_executions__execution_id__get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "execution_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Execution Id"
+            }
+          },
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelineExecutionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pipelines/executions/{execution_id}/steps/{step_index}/result": {
+      "get": {
+        "tags": [
+          "pipelines"
+        ],
+        "summary": "Get Step Result",
+        "description": "Fetch intermediate result for a specific pipeline execution step.",
+        "operationId": "get_step_result_api_v1_pipelines_executions__execution_id__steps__step_index__result_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "execution_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Execution Id"
+            }
+          },
+          {
+            "name": "step_index",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Step Index"
+            }
+          },
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pipelines/{pipeline_id}": {
+      "get": {
+        "tags": [
+          "pipelines"
+        ],
+        "summary": "Get Pipeline",
+        "description": "Get pipeline by pipeline_id.",
+        "operationId": "get_pipeline_api_v1_pipelines__pipeline_id__get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pipeline_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pipeline Id"
+            }
+          },
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelineResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "pipelines"
+        ],
+        "summary": "Update Pipeline",
+        "description": "Update pipeline steps. This is the auto-save path.",
+        "operationId": "update_pipeline_api_v1_pipelines__pipeline_id__put",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pipeline_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pipeline Id"
+            }
+          },
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePipelineRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelineResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pipelines/{pipeline_id}/save": {
+      "put": {
+        "tags": [
+          "pipelines"
+        ],
+        "summary": "Save Pipeline",
+        "description": "Name and promote a pipeline to saved status.",
+        "operationId": "save_pipeline_api_v1_pipelines__pipeline_id__save_put",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pipeline_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pipeline Id"
+            }
+          },
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePipelineRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelineResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pipelines/{pipeline_id}/archive": {
+      "post": {
+        "tags": [
+          "pipelines"
+        ],
+        "summary": "Archive Pipeline",
+        "description": "Archive a pipeline, hiding it from the default list.",
+        "operationId": "archive_pipeline_api_v1_pipelines__pipeline_id__archive_post",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pipeline_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pipeline Id"
+            }
+          },
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pipelines/{pipeline_id}/unarchive": {
+      "post": {
+        "tags": [
+          "pipelines"
+        ],
+        "summary": "Unarchive Pipeline",
+        "description": "Unarchive a pipeline, restoring it to the default list.",
+        "operationId": "unarchive_pipeline_api_v1_pipelines__pipeline_id__unarchive_post",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pipeline_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pipeline Id"
+            }
+          },
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pipelines/{pipeline_id}/versions": {
+      "post": {
+        "tags": [
+          "pipelines"
+        ],
+        "summary": "Create Pipeline Version",
+        "description": "Create a new version snapshot of the pipeline's current steps.",
+        "operationId": "create_pipeline_version_api_v1_pipelines__pipeline_id__versions_post",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pipeline_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pipeline Id"
+            }
+          },
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePipelineVersionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelineVersionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "pipelines"
+        ],
+        "summary": "List Pipeline Versions",
+        "description": "List all versions of a pipeline, newest first.",
+        "operationId": "list_pipeline_versions_api_v1_pipelines__pipeline_id__versions_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pipeline_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pipeline Id"
+            }
+          },
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelineVersionListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pipelines/{pipeline_id}/discard": {
+      "post": {
+        "tags": [
+          "pipelines"
+        ],
+        "summary": "Discard Draft",
+        "description": "Discard draft changes and reset Pipeline.steps to a published version's steps.",
+        "operationId": "discard_draft_api_v1_pipelines__pipeline_id__discard_post",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pipeline_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pipeline Id"
+            }
+          },
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscardDraftRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelineResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pipelines/{pipeline_id}/rate": {
+      "get": {
+        "tags": [
+          "pipelines"
+        ],
+        "summary": "Get Pipeline Rate",
+        "description": "Get the pipeline rate based on plan and effective processing region.",
+        "operationId": "get_pipeline_rate_api_v1_pipelines__pipeline_id__rate_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pipeline_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pipeline Id"
+            }
+          },
+          {
+            "name": "processing_location",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional residency region override (e.g. us, eu). When provided, use file_url or direct-upload; multipart uploads are rejected. When omitted, the request uses the team's configured residency and profile.",
+              "title": "Processing Location"
+            },
+            "description": "Optional residency region override (e.g. us, eu). When provided, use file_url or direct-upload; multipart uploads are rejected. When omitted, the request uses the team's configured residency and profile."
+          },
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pipelines/quote": {
+      "post": {
+        "tags": [
+          "pipelines"
+        ],
+        "summary": "Quote Parse Config",
+        "description": "Quote an AD-HOC convert config (no saved pipeline) \u2014 the authenticated\nplayground's run receipt (F1 of the config-panel work).\n\nPrices the single-convert blueprint the playground config maps to through\nthe SAME machinery GET /{pipeline_id}/rate uses, so the quote carries the\nteam's real personal rates (plan, EU regional modifier, legacy convert\nholds, per-team overrides) instead of the frontend's hand-synced\n\"standard rate\" mirror. Response envelope == /rate\n({rate_per_1000_pages_cents, rate_breakdown}) so the receipt consumes it\nunchanged:\n\n  - 2026-regime teams (everyone but the classic-pinned grandfathers) get\n    the additive headline + the D7b ``line_items`` itemization \u2014 one\n    \"step\" line for the convert base, one \"addon\" line per priced extra\n    (track_changes framed as a convert ADD-ON, never a standalone quote \u2014\n    the framing law).\n  - classic-pinned teams get the classic convert rate as the step line\n    with NO ``line_items`` \u2014 mirroring /rate byte-for-byte, so the\n    receipt falls back to its hedged mirror rates for add-ons.\n\nCheap by design (hence no extra rate limit \u2014 the router has none): no\npipeline row is read or written; the only DB reads are the team +\nsubscription lookups every /rate call already performs.",
+        "operationId": "quote_parse_config_api_v1_pipelines_quote_post",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "processing_location",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional residency region override (e.g. us, eu). When provided, use file_url or direct-upload; multipart uploads are rejected. When omitted, the request uses the team's configured residency and profile.",
+              "title": "Processing Location"
+            },
+            "description": "Optional residency region override (e.g. us, eu). When provided, use file_url or direct-upload; multipart uploads are rejected. When omitted, the request uses the team's configured residency and profile."
+          },
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteParseConfigRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pipelines/{pipeline_id}/run": {
+      "post": {
+        "tags": [
+          "pipelines"
+        ],
+        "summary": "Run Pipeline",
+        "description": "Execute a pipeline on a file, creating an execution DAG with per-step tracking and billing.",
+        "operationId": "run_pipeline_api_v1_pipelines__pipeline_id__run_post",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pipeline_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pipeline Id"
+            }
+          },
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_run_pipeline_api_v1_pipelines__pipeline_id__run_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelineExecutionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pipelines/{pipeline_id}/executions": {
+      "get": {
+        "tags": [
+          "pipelines"
+        ],
+        "summary": "List Pipeline Executions",
+        "description": "List recent executions for a pipeline.",
+        "operationId": "list_pipeline_executions_api_v1_pipelines__pipeline_id__executions_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pipeline_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pipeline Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelineExecutionListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/extraction_schemas": {
+      "post": {
+        "tags": [
+          "extraction_schemas"
+        ],
+        "summary": "Create Extraction Schema",
+        "description": "Create a new extraction schema for the team.",
+        "operationId": "create_extraction_schema_api_v1_extraction_schemas_post",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExtractionSchemaRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractionSchemaResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "extraction_schemas"
+        ],
+        "summary": "List Extraction Schemas",
+        "description": "List extraction schemas for the team.",
+        "operationId": "list_extraction_schemas_api_v1_extraction_schemas_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "include_archived",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Archived"
+            }
+          },
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractionSchemaListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/extraction_schemas/{schema_id}": {
+      "get": {
+        "tags": [
+          "extraction_schemas"
+        ],
+        "summary": "Get Extraction Schema",
+        "description": "Get extraction schema by ID.",
+        "operationId": "get_extraction_schema_api_v1_extraction_schemas__schema_id__get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "schema_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Schema Id"
+            }
+          },
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractionSchemaResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "extraction_schemas"
+        ],
+        "summary": "Update Extraction Schema",
+        "description": "Update extraction schema. Optionally create a new version.",
+        "operationId": "update_extraction_schema_api_v1_extraction_schemas__schema_id__put",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "schema_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Schema Id"
+            }
+          },
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateExtractionSchemaRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractionSchemaResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "extraction_schemas"
+        ],
+        "summary": "Delete Extraction Schema",
+        "description": "Soft-delete (archive) extraction schema.",
+        "operationId": "delete_extraction_schema_api_v1_extraction_schemas__schema_id__delete",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "schema_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Schema Id"
+            }
+          },
+          {
+            "name": "wos-session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Wos-Session"
+            }
+          },
+          {
+            "name": "datalab_active_team",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Datalab Active Team"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractionSchemaResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "schemas": {
+    "Body_convert_api_v1_convert_post": {
+      "properties": {
+        "file_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Url",
+          "description": "Optional file URL (http/https). If provided, the server will download and process it."
+        },
+        "mode": {
+          "type": "string",
+          "title": "Mode",
+          "description": "Which output mode to use. Valid values: 'lite' (lowest cost: fast CPU OCR that reads born-digital pages from their text layer; text, tables, lists and headings, no images, image captions or LLM passes), 'fast' (lowest latency), 'balanced' (balanced accuracy and latency), 'accurate' (highest accuracy).",
+          "default": "balanced",
+          "choices": [
+            "lite",
+            "fast",
+            "balanced",
+            "accurate"
+          ],
+          "dashboard": {
+            "description": "Processing mode balancing speed and accuracy."
+          }
+        },
+        "max_pages": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Max Pages",
+          "description": "The maximum number of pages in the document to convert."
+        },
+        "page_range": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Page Range",
+          "description": "The page range to convert, comma separated like 0,5-10,20. Overrides max_pages if provided.",
+          "dashboard": {
+            "description": "Comma-separated page ranges to process, e.g. '0-2,4'. Leave empty for all pages."
+          }
+        },
+        "merge_cross_page": {
+          "type": "boolean",
+          "title": "Merge Cross Page",
+          "description": "Merge content that is split across pages back into single logical blocks: tables (long tables continued vertically, and wide tables printed as per-page column panels), paragraphs broken mid-sentence, and lists continued on the next page (continuation items keep the indent level of the list they belong to). Merged blocks carry a data-merged-pages attribute listing their source pages. Billed as a compute surcharge on the measured merge cost, like agent extraction.",
+          "default": false,
+          "dashboard": {
+            "description": "Beta. Merge tables, paragraphs, and lists split across pages into single logical blocks. Bills a variable compute surcharge based on the measured merge cost \u2014 generally around $0.50 per document \u2014 and applies on every run of this pipeline."
+          }
+        },
+        "paginate": {
+          "type": "boolean",
+          "title": "Paginate",
+          "description": "Whether to paginate the output. Each page will be separated by a horizontal rule with the page number.",
+          "default": false,
+          "dashboard": {
+            "description": "Separate output by page with horizontal rules."
+          }
+        },
+        "add_block_ids": {
+          "type": "boolean",
+          "title": "Add Block Ids",
+          "description": "Add data-block-id attributes to HTML elements for citation tracking. Only applies when output_format includes 'html'.",
+          "default": false
+        },
+        "disable_html_prettify": {
+          "type": "boolean",
+          "title": "Disable Html Prettify",
+          "description": "Disable pretty-printing of the HTML output. By default the HTML is indented with each tag on its own line, which browsers render as visible extra spaces around inline tags (e.g. '( 23 )' instead of '(23)'). Set to True to receive compact HTML that renders exactly as parsed. Only applies when output_format includes 'html'.",
+          "default": false
+        },
+        "exact_transcription": {
+          "type": "boolean",
+          "title": "Exact Transcription",
+          "description": "Transcribe text exactly as printed, character for character. Typos, misspellings, abbreviations, capitalization, punctuation and number or date formats in the document are kept instead of being corrected or normalized. Recommended when the output must match the source exactly (regulated, medical or legal documents).",
+          "default": false
+        },
+        "include_markdown_in_chunks": {
+          "type": "boolean",
+          "title": "Include Markdown In Chunks",
+          "description": "Include markdown field in chunks and JSON output.",
+          "default": false
+        },
+        "disable_image_extraction": {
+          "type": "boolean",
+          "title": "Disable Image Extraction",
+          "description": "Disable image extraction from the document.",
+          "default": false,
+          "dashboard": {}
+        },
+        "disable_image_captions": {
+          "type": "boolean",
+          "title": "Disable Image Captions",
+          "description": "Disable synthetic image captions/descriptions in output.",
+          "default": false,
+          "dashboard": {}
+        },
+        "word_bboxes": {
+          "type": "boolean",
+          "title": "Word Bboxes",
+          "description": "When enabled, predict per-word bounding boxes with confidence scores for each page. Each word is inlined into the HTML output as a span carrying data-bbox and data-confidence attributes (markdown output strips these).",
+          "default": false
+        },
+        "fence_synthetic_captions": {
+          "type": "boolean",
+          "title": "Fence Synthetic Captions",
+          "description": "Wrap synthetic image captions with HTML comment markers for easy identification/removal.",
+          "default": false
+        },
+        "output_format": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Output Format",
+          "description": "The output format. Can be 'json', 'html', 'markdown', or 'chunks'. Defaults to 'markdown'. Comma separate multiple formats.",
+          "dashboard": {
+            "choices": [
+              "markdown",
+              "html",
+              "json",
+              "chunks"
+            ],
+            "description": "Output format for the converted document.",
+            "type": "select"
+          }
+        },
+        "token_efficient_markdown": {
+          "type": "boolean",
+          "title": "Token Efficient Markdown",
+          "description": "Optimize markdown for LLM token usage (compact tables, single-space indents).",
+          "default": false
+        },
+        "skip_cache": {
+          "type": "boolean",
+          "title": "Skip Cache",
+          "description": "Skip the cache and re-run the conversion.",
+          "default": false,
+          "dashboard": {
+            "description": "Skip cache and re-run processing."
+          }
+        },
+        "save_checkpoint": {
+          "type": "boolean",
+          "title": "Save Checkpoint",
+          "description": "Save a checkpoint after conversion. The checkpoint_id in the response can be used with /extract or /segment to skip re-parsing.",
+          "default": false,
+          "dashboard": {
+            "description": "Save a checkpoint for later /extract or /segment calls."
+          }
+        },
+        "additional_config": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Additional Config",
+          "description": "Additional configuration as a JSON string. Supported keys: 'keep_pageheader_in_output', 'keep_pagefooter_in_output', 'keep_spreadsheet_formatting'."
+        },
+        "extras": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Extras",
+          "description": "Comma-separated list of extra features to enable. Currently supports: 'track_changes', 'chart_understanding', 'table_cell_bboxes' (per-cell bounding boxes for each table, instead of one box for the whole table; includes word bounding boxes), 'list_item_bboxes' (per-item bounding boxes for each list or list group, instead of one box for the whole list; includes word bounding boxes), 'extract_links', 'extract_bookmarks' (PDF outline/bookmark tree in metadata.pdf_bookmarks; safety-limit truncation is reported by metadata.pdf_bookmarks_truncated), 'infographic', 'new_block_types'.",
+          "dashboard": {
+            "description": "Comma-separated list of extra features to enable. Currently supports: 'track_changes', 'chart_understanding', 'table_cell_bboxes' (per-cell bounding boxes for each table, instead of one box for the whole table; includes word bounding boxes), 'list_item_bboxes' (per-item bounding boxes for each list or list group, instead of one box for the whole list; includes word bounding boxes), 'extract_links', 'extract_bookmarks' (PDF outline/bookmark tree in metadata.pdf_bookmarks; safety-limit truncation is reported by metadata.pdf_bookmarks_truncated), 'infographic', 'new_block_types'."
+          }
+        },
+        "webhook_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Webhook Url",
+          "description": "Optional webhook URL to call when the request is complete."
+        },
+        "processing_location": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Processing Location",
+          "description": "Optional residency region override (e.g. us, eu). When provided, use file_url or direct-upload; multipart uploads are rejected. When omitted, the request uses the team's configured residency and profile."
+        },
+        "file": {
+          "anyOf": [
+            {
+              "type": "string",
+              "contentMediaType": "application/octet-stream"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File",
+          "description": "Input PDF, word document, powerpoint, or image file, uploaded as multipart form data.  Images must be png, jpg, or webp format."
+        }
+      },
+      "type": "object",
+      "title": "Body_convert_api_v1_convert_post"
+    },
+    "Body_custom_pipeline_api_v1_custom_pipeline_post": {
+      "properties": {
+        "file_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Url",
+          "description": "Optional file URL (http/https). If provided, the server will download and process it."
+        },
+        "pipeline_id": {
+          "type": "string",
+          "title": "Pipeline Id",
+          "description": "The custom pipeline ID or template ID to execute. Must be a completed pipeline created via the custom pipeline API, or a valid template slug.",
+          "dashboard": {
+            "description": "The ID or template ID of the custom pipeline to execute."
+          }
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Version",
+          "description": "Optional version number to use. If not provided, the active version of the pipeline will be used."
+        },
+        "mode": {
+          "type": "string",
+          "title": "Mode",
+          "description": "Output mode for the underlying parsing step.",
+          "default": "fast",
+          "choices": [
+            "fast",
+            "balanced",
+            "accurate"
+          ]
+        },
+        "max_pages": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Max Pages",
+          "description": "The maximum number of pages to process."
+        },
+        "page_range": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Page Range",
+          "description": "The page range to process, comma separated like 0,5-10,20."
+        },
+        "output_format": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Output Format",
+          "description": "The output format. Can be 'json', 'html', 'markdown', or 'chunks'. Defaults to 'markdown'."
+        },
+        "paginate": {
+          "type": "boolean",
+          "title": "Paginate",
+          "description": "Whether to paginate the output. If set to True, each page of the output will be separated by a horizontal rule that contains the page number.",
+          "default": false
+        },
+        "add_block_ids": {
+          "type": "boolean",
+          "title": "Add Block Ids",
+          "description": "Add data-block-id attributes to HTML elements for citation tracking. Only applies when output_format includes 'html'.",
+          "default": false
+        },
+        "disable_html_prettify": {
+          "type": "boolean",
+          "title": "Disable Html Prettify",
+          "description": "Disable pretty-printing of the HTML output. By default the HTML is indented with each tag on its own line, which browsers render as visible extra spaces around inline tags (e.g. '( 23 )' instead of '(23)'). Set to True to receive compact HTML that renders exactly as parsed. Only applies when output_format includes 'html'.",
+          "default": false
+        },
+        "exact_transcription": {
+          "type": "boolean",
+          "title": "Exact Transcription",
+          "description": "Transcribe text exactly as printed, character for character. Typos, misspellings, abbreviations, capitalization, punctuation and number or date formats in the document are kept instead of being corrected or normalized. Recommended when the output must match the source exactly (regulated, medical or legal documents).",
+          "default": false
+        },
+        "include_markdown_in_chunks": {
+          "type": "boolean",
+          "title": "Include Markdown In Chunks",
+          "description": "Include markdown field in chunks and JSON output. When enabled, each chunk will have a 'markdown' field with the markdown representation of that block. Only applies when output_format includes 'json' or 'chunks'.",
+          "default": false
+        },
+        "disable_image_extraction": {
+          "type": "boolean",
+          "title": "Disable Image Extraction",
+          "description": "Disable image extraction from the PDF. Defaults to False.",
+          "default": false
+        },
+        "disable_image_captions": {
+          "type": "boolean",
+          "title": "Disable Image Captions",
+          "description": "Disable synthetic image captions/descriptions in output. Images will be rendered as plain img tags without alt text. Defaults to False.",
+          "default": false
+        },
+        "skip_cache": {
+          "type": "boolean",
+          "title": "Skip Cache",
+          "description": "Skip the cache and re-run.",
+          "default": false
+        },
+        "webhook_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Webhook Url",
+          "description": "Optional webhook URL to call when the request is complete."
+        },
+        "processing_location": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Processing Location",
+          "description": "Optional residency region override (e.g. us, eu). When provided, use file_url or direct-upload; multipart uploads are rejected. When omitted, the request uses the team's configured residency and profile."
+        },
+        "file": {
+          "anyOf": [
+            {
+              "type": "string",
+              "contentMediaType": "application/octet-stream"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File",
+          "description": "Input PDF, word document, powerpoint, or image file, uploaded as multipart form data.  Images must be png, jpg, or webp format."
+        }
+      },
+      "type": "object",
+      "required": [
+        "pipeline_id"
+      ],
+      "title": "Body_custom_pipeline_api_v1_custom_pipeline_post"
+    },
+    "Body_custom_pipeline_api_v1_custom_processor_post": {
+      "properties": {
+        "file_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Url",
+          "description": "Optional file URL (http/https). If provided, the server will download and process it."
+        },
+        "pipeline_id": {
+          "type": "string",
+          "title": "Pipeline Id",
+          "description": "The custom pipeline ID or template ID to execute. Must be a completed pipeline created via the custom pipeline API, or a valid template slug.",
+          "dashboard": {
+            "description": "The ID or template ID of the custom pipeline to execute."
+          }
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Version",
+          "description": "Optional version number to use. If not provided, the active version of the pipeline will be used."
+        },
+        "mode": {
+          "type": "string",
+          "title": "Mode",
+          "description": "Output mode for the underlying parsing step.",
+          "default": "fast",
+          "choices": [
+            "fast",
+            "balanced",
+            "accurate"
+          ]
+        },
+        "max_pages": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Max Pages",
+          "description": "The maximum number of pages to process."
+        },
+        "page_range": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Page Range",
+          "description": "The page range to process, comma separated like 0,5-10,20."
+        },
+        "output_format": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Output Format",
+          "description": "The output format. Can be 'json', 'html', 'markdown', or 'chunks'. Defaults to 'markdown'."
+        },
+        "paginate": {
+          "type": "boolean",
+          "title": "Paginate",
+          "description": "Whether to paginate the output. If set to True, each page of the output will be separated by a horizontal rule that contains the page number.",
+          "default": false
+        },
+        "add_block_ids": {
+          "type": "boolean",
+          "title": "Add Block Ids",
+          "description": "Add data-block-id attributes to HTML elements for citation tracking. Only applies when output_format includes 'html'.",
+          "default": false
+        },
+        "disable_html_prettify": {
+          "type": "boolean",
+          "title": "Disable Html Prettify",
+          "description": "Disable pretty-printing of the HTML output. By default the HTML is indented with each tag on its own line, which browsers render as visible extra spaces around inline tags (e.g. '( 23 )' instead of '(23)'). Set to True to receive compact HTML that renders exactly as parsed. Only applies when output_format includes 'html'.",
+          "default": false
+        },
+        "exact_transcription": {
+          "type": "boolean",
+          "title": "Exact Transcription",
+          "description": "Transcribe text exactly as printed, character for character. Typos, misspellings, abbreviations, capitalization, punctuation and number or date formats in the document are kept instead of being corrected or normalized. Recommended when the output must match the source exactly (regulated, medical or legal documents).",
+          "default": false
+        },
+        "include_markdown_in_chunks": {
+          "type": "boolean",
+          "title": "Include Markdown In Chunks",
+          "description": "Include markdown field in chunks and JSON output. When enabled, each chunk will have a 'markdown' field with the markdown representation of that block. Only applies when output_format includes 'json' or 'chunks'.",
+          "default": false
+        },
+        "disable_image_extraction": {
+          "type": "boolean",
+          "title": "Disable Image Extraction",
+          "description": "Disable image extraction from the PDF. Defaults to False.",
+          "default": false
+        },
+        "disable_image_captions": {
+          "type": "boolean",
+          "title": "Disable Image Captions",
+          "description": "Disable synthetic image captions/descriptions in output. Images will be rendered as plain img tags without alt text. Defaults to False.",
+          "default": false
+        },
+        "skip_cache": {
+          "type": "boolean",
+          "title": "Skip Cache",
+          "description": "Skip the cache and re-run.",
+          "default": false
+        },
+        "webhook_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Webhook Url",
+          "description": "Optional webhook URL to call when the request is complete."
+        },
+        "processing_location": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Processing Location",
+          "description": "Optional residency region override (e.g. us, eu). When provided, use file_url or direct-upload; multipart uploads are rejected. When omitted, the request uses the team's configured residency and profile."
+        },
+        "file": {
+          "anyOf": [
+            {
+              "type": "string",
+              "contentMediaType": "application/octet-stream"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File",
+          "description": "Input PDF, word document, powerpoint, or image file, uploaded as multipart form data.  Images must be png, jpg, or webp format."
+        }
+      },
+      "type": "object",
+      "required": [
+        "pipeline_id"
+      ],
+      "title": "Body_custom_pipeline_api_v1_custom_processor_post"
+    },
+    "Body_extract_api_v1_extract_post": {
+      "properties": {
+        "file_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Url",
+          "description": "Optional file URL. Provide either file/file_url or checkpoint_id."
+        },
+        "checkpoint_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Checkpoint Id",
+          "description": "Checkpoint ID from a previous /convert request (with save_checkpoint=true). Skips re-parsing when provided."
+        },
+        "page_schema": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Page Schema",
+          "description": "The JSON schema for structured extraction. Generate with Pydantic .model_dump_json() or write manually. Must contain a 'properties' key. Mutually exclusive with schema_id.",
+          "dashboard": {
+            "description": "Valid Pydantic JSON schema defining the structured data to extract. Generate with YourModel.model_json_schema().",
+            "type": "json"
+          }
+        },
+        "schema_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Schema Id",
+          "description": "ID of a saved extraction schema (e.g. sch_k8Hx9mP2nQ4v). Mutually exclusive with page_schema."
+        },
+        "schema_version": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Schema Version",
+          "description": "Version number of the schema to use. Only valid with schema_id. If omitted, the latest version is used."
+        },
+        "mode": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mode",
+          "description": "Output mode for parsing (only used when providing a file, not a checkpoint). Defaults to 'accurate' for balanced and accurate extraction, and 'fast' for fast extraction. Turbo skips parsing.",
+          "choices": [
+            "fast",
+            "balanced",
+            "accurate"
+          ],
+          "dashboard": {
+            "description": "Processing mode balancing speed and accuracy."
+          }
+        },
+        "max_pages": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Max Pages",
+          "description": "The maximum number of pages to process."
+        },
+        "page_range": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Page Range",
+          "description": "The page range to process, comma separated like 0,5-10,20.",
+          "dashboard": {
+            "description": "Comma-separated page ranges to process, e.g. '0-2,4'. Leave empty for all pages."
+          }
+        },
+        "output_format": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Output Format",
+          "description": "The output format for the parsed text alongside extraction results. Defaults to 'markdown'.",
+          "dashboard": {
+            "choices": [
+              "markdown",
+              "html",
+              "json"
+            ],
+            "description": "Output format for the parsed text alongside extraction results.",
+            "type": "select"
+          }
+        },
+        "save_checkpoint": {
+          "type": "boolean",
+          "title": "Save Checkpoint",
+          "description": "Save a checkpoint after processing for future extraction/segmentation calls.",
+          "default": false,
+          "dashboard": {
+            "description": "Save a checkpoint for later /extract or /segment calls."
+          }
+        },
+        "skip_cache": {
+          "type": "boolean",
+          "title": "Skip Cache",
+          "description": "Skip the cache and re-run.",
+          "default": false,
+          "dashboard": {
+            "description": "Skip cache and re-run processing."
+          }
+        },
+        "webhook_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Webhook Url",
+          "description": "Optional webhook URL to call when the request is complete."
+        },
+        "processing_location": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Processing Location",
+          "description": "Optional residency region override (e.g. us, eu). When provided, use file_url or direct-upload; multipart uploads are rejected. When omitted, the request uses the team's configured residency and profile."
+        },
+        "extraction_mode": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Extraction Mode",
+          "description": "Extraction mode: 'turbo' (fastest; image-only, no OCR/citations/verification, returns JSON only), 'fast' (low latency and cost), 'balanced' (high accuracy with per-field verification, reasoning, and citations; slower), or 'accurate' (highest accuracy \u2014 same as balanced but runs the strongest extraction model; slowest and most expensive). Defaults to 'balanced'."
+        },
+        "word_bboxes": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Word Bboxes",
+          "description": "Return per-word bounding boxes and confidences from the parse. Billed as an add-on when the pass runs. Ignored when reusing a checkpoint \u2014 the parse has already happened, so enable it on the request that created the checkpoint."
+        },
+        "citation_granularity": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Citation Granularity",
+          "description": "Granularity of the citations attached to each extracted field. 'block' (default) returns block ids ('/page/0/Text/5'). 'phrase' (open beta; the format may change) returns an object per citation: block, page, the matching text, its offset and length within that block's text, the match score (1.0 when the text matches up to case, spacing, number or date format, lower for a close match), and a bbox in page pixels (the same space as block bboxes) when the phrase has a box of its own. A value that cannot be located in its block keeps an object with only block and page. Phrase citations cost nothing extra. Not available in turbo mode, which produces no citations."
+        },
+        "file": {
+          "anyOf": [
+            {
+              "type": "string",
+              "contentMediaType": "application/octet-stream"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File",
+          "description": "Input PDF, word document, powerpoint, or image file, uploaded as multipart form data.  Images must be png, jpg, or webp format."
+        }
+      },
+      "type": "object",
+      "title": "Body_extract_api_v1_extract_post"
+    },
+    "Body_iterate_custom_pipeline_api_v1_custom_pipelines__processor_id__iterate_post": {
+      "properties": {
+        "request": {
+          "type": "string",
+          "title": "Request",
+          "description": "Feedback / instructions for the iteration"
+        },
+        "files": {
+          "items": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream"
+          },
+          "type": "array",
+          "title": "Files",
+          "description": "Optional additional example documents",
+          "default": []
+        },
+        "file_instructions": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Instructions",
+          "description": "JSON array of per-file instructions"
+        }
+      },
+      "type": "object",
+      "required": [
+        "request"
+      ],
+      "title": "Body_iterate_custom_pipeline_api_v1_custom_pipelines__processor_id__iterate_post"
+    },
+    "Body_iterate_custom_pipeline_api_v1_custom_processors__processor_id__iterate_post": {
+      "properties": {
+        "request": {
+          "type": "string",
+          "title": "Request",
+          "description": "Feedback / instructions for the iteration"
+        },
+        "files": {
+          "items": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream"
+          },
+          "type": "array",
+          "title": "Files",
+          "description": "Optional additional example documents",
+          "default": []
+        },
+        "file_instructions": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Instructions",
+          "description": "JSON array of per-file instructions"
+        }
+      },
+      "type": "object",
+      "required": [
+        "request"
+      ],
+      "title": "Body_iterate_custom_pipeline_api_v1_custom_processors__processor_id__iterate_post"
+    },
+    "Body_marker_api_v1_marker_post": {
+      "properties": {
+        "file_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Url",
+          "description": "Optional file URL (http/https). If provided, the server will download and process it."
+        },
+        "mode": {
+          "type": "string",
+          "title": "Mode",
+          "description": "Which output mode to use. Valid values: 'fast' (lowest latency, great for real-time use cases), 'balanced' (balanced accuracy and latency, works well with most documents), 'accurate' (highest accuracy and latency, good on the most complex documents).",
+          "default": "balanced",
+          "choices": [
+            "fast",
+            "balanced",
+            "accurate"
+          ]
+        },
+        "max_pages": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Max Pages",
+          "description": "The maximum number of pages in the PDF to convert."
+        },
+        "page_range": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Page Range",
+          "description": "The page range to parse, comma separated like 0,5-10,20. This will override max_pages if provided. Example: '0,2-4' will process pages 0, 2, 3, and 4."
+        },
+        "langs": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Langs",
+          "description": "Note: This parameter has been deprecated, and will be ignored in the current version.  The languages to use if OCR is needed, comma separated.  Must be either the names or codes from https://github.com/datalab-to/surya/blob/master/surya/languages.py.  Any other inputs will be ignored."
+        },
+        "force_ocr": {
+          "type": "boolean",
+          "title": "Force Ocr",
+          "description": "[DEPRECATED] This parameter is deprecated and has no effect. OCR is handled automatically by the parsing pipeline.",
+          "default": false,
+          "deprecated": true
+        },
+        "format_lines": {
+          "type": "boolean",
+          "title": "Format Lines",
+          "description": "[DEPRECATED] This parameter is deprecated and has no effect. Line formatting is handled automatically by the parsing pipeline.",
+          "default": false,
+          "deprecated": true
+        },
+        "paginate": {
+          "type": "boolean",
+          "title": "Paginate",
+          "description": "Whether to paginate the output.  Defaults to False.  If set to True, each page of the output will be separated by a horizontal rule that contains the page number (2 newlines, {PAGE_NUMBER}, 48 - characters, 2 newlines).",
+          "default": false
+        },
+        "merge_cross_page": {
+          "type": "boolean",
+          "title": "Merge Cross Page",
+          "description": "Merge content that is split across pages back into single logical blocks: tables (long tables continued vertically, and wide tables printed as per-page column panels), paragraphs broken mid-sentence, and lists continued on the next page (continuation items keep the indent level of the list they belong to). Merged blocks carry a data-merged-pages attribute listing their source pages. Billed as a compute surcharge on the measured merge cost, like agent extraction.",
+          "default": false
+        },
+        "add_block_ids": {
+          "type": "boolean",
+          "title": "Add Block Ids",
+          "description": "Add data-block-id attributes to HTML elements for citation tracking. Only applies when output_format includes 'html'.",
+          "default": false
+        },
+        "disable_html_prettify": {
+          "type": "boolean",
+          "title": "Disable Html Prettify",
+          "description": "Disable pretty-printing of the HTML output. By default the HTML is indented with each tag on its own line, which browsers render as visible extra spaces around inline tags (e.g. '( 23 )' instead of '(23)'). Set to True to receive compact HTML that renders exactly as parsed. Only applies when output_format includes 'html'.",
+          "default": false
+        },
+        "exact_transcription": {
+          "type": "boolean",
+          "title": "Exact Transcription",
+          "description": "Transcribe text exactly as printed, character for character. Typos, misspellings, abbreviations, capitalization, punctuation and number or date formats in the document are kept instead of being corrected or normalized. Recommended when the output must match the source exactly (regulated, medical or legal documents).",
+          "default": false
+        },
+        "include_markdown_in_chunks": {
+          "type": "boolean",
+          "title": "Include Markdown In Chunks",
+          "description": "Include markdown field in chunks and JSON output. When enabled, each chunk will have a 'markdown' field with the markdown representation of that block. Only applies when output_format includes 'json' or 'chunks'.",
+          "default": false
+        },
+        "strip_existing_ocr": {
+          "type": "boolean",
+          "title": "Strip Existing Ocr",
+          "description": "[DEPRECATED] This parameter is deprecated and has no effect. OCR handling is managed automatically by the parsing pipeline.",
+          "default": false,
+          "deprecated": true
+        },
+        "disable_image_extraction": {
+          "type": "boolean",
+          "title": "Disable Image Extraction",
+          "description": "Disable image extraction from the PDF.  If use_llm is also set, then images will be automatically captioned.  Defaults to False.",
+          "default": false
+        },
+        "disable_image_captions": {
+          "type": "boolean",
+          "title": "Disable Image Captions",
+          "description": "Disable synthetic image captions/descriptions in output. Images will be rendered as plain img tags without alt text or the img-description wrapper div. Defaults to False.",
+          "default": false
+        },
+        "fence_synthetic_captions": {
+          "type": "boolean",
+          "title": "Fence Synthetic Captions",
+          "description": "Wrap synthetic image captions in markdown with HTML comment markers (<!-- BEGIN IMAGE CAPTION --> ... <!-- END IMAGE CAPTION -->) for easy identification/removal. Only applies to markdown output.",
+          "default": false
+        },
+        "disable_ocr_math": {
+          "type": "boolean",
+          "title": "Disable Ocr Math",
+          "description": "[DEPRECATED] This parameter is deprecated and has no effect. Math recognition is handled automatically by the parsing pipeline.",
+          "default": false,
+          "deprecated": true
+        },
+        "use_llm": {
+          "type": "boolean",
+          "title": "Use Llm",
+          "description": "[DEPRECATED] This parameter is deprecated. Use the 'mode' parameter instead: 'balanced' or 'accurate' modes.",
+          "default": false,
+          "deprecated": true
+        },
+        "output_format": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Output Format",
+          "description": "The output format for the text.  Can be 'json', 'html', 'markdown', or 'chunks'.  Defaults to 'markdown'.  You can comma separate multiple formats, like `markdown,html`."
+        },
+        "token_efficient_markdown": {
+          "type": "boolean",
+          "title": "Token Efficient Markdown",
+          "description": "When enabled, the markdown output uses token-efficient formatting optimized for LLMs (compact tables with single-dash headers, single-space list indents).",
+          "default": false
+        },
+        "skip_cache": {
+          "type": "boolean",
+          "title": "Skip Cache",
+          "description": "Skip the cache and re-run the inference.  Defaults to False.  If set to True, the cache will be skipped and the inference will be re-run.",
+          "default": false
+        },
+        "save_checkpoint": {
+          "type": "boolean",
+          "title": "Save Checkpoint",
+          "description": "Save the checkpoint after processing.  Defaults to False.  This is only useful if you're applying custom rules iteratively.",
+          "default": false
+        },
+        "block_correction_prompt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Block Correction Prompt",
+          "description": "[DEPRECATED] This parameter is deprecated and has no effect. Block correction is not currently supported.",
+          "deprecated": true
+        },
+        "page_schema": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Page Schema",
+          "description": "The schema to use for structured extraction (only used with structured extraction endpoint). The ideal way to generate this is to create a Pydantic schema, then convert to JSON with .model_dump_json()."
+        },
+        "segmentation_schema": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Segmentation Schema",
+          "description": "The schema to use for document segmentation. JSON object (passed as a string) with a 'segments' list of {name, description} objects and an optional 'segmentation_strategy' ('custom' to honor the provided segments, 'document_boundary' for automatic detection). Same format as the /segment endpoint's segmentation_schema."
+        },
+        "additional_config": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Additional Config",
+          "description": "Additional configuration options as a JSON string. Only these keys have effect: 'keep_pageheader_in_output' (bool), 'keep_pagefooter_in_output' (bool), 'keep_spreadsheet_formatting' (bool), 'disable_html_prettify' (bool)."
+        },
+        "extras": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Extras",
+          "description": "Comma-separated list of extra features to enable. Currently supports: 'track_changes', 'chart_understanding', 'table_cell_bboxes' (per-cell bounding boxes for each table, instead of one box for the whole table; includes word bounding boxes), 'list_item_bboxes' (per-item bounding boxes for each list or list group, instead of one box for the whole list; includes word bounding boxes), 'extract_links', 'extract_bookmarks' (PDF outline/bookmark tree in metadata.pdf_bookmarks; safety-limit truncation is reported by metadata.pdf_bookmarks_truncated), 'infographic', 'new_block_types'."
+        },
+        "webhook_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Webhook Url",
+          "description": "Optional webhook URL to call when the request is complete. If provided, this will override the webhook URL stored in your account settings for this specific request."
+        },
+        "processing_location": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Processing Location",
+          "description": "Optional residency region override (e.g. us, eu). When provided, use file_url or direct-upload; multipart uploads are rejected. When omitted, the request uses the team's configured residency and profile."
+        },
+        "pipeline_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Pipeline Id",
+          "description": "Optional custom pipeline ID. If provided, will execute the custom pipeline configuration associated with this ID."
+        },
+        "word_bboxes": {
+          "type": "boolean",
+          "title": "Word Bboxes",
+          "description": "When enabled, predict per-word bounding boxes with confidence scores for each page. Each word is inlined into the HTML output as a span carrying data-bbox and data-confidence attributes (markdown output strips these).",
+          "default": false
+        },
+        "file": {
+          "anyOf": [
+            {
+              "type": "string",
+              "contentMediaType": "application/octet-stream"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File",
+          "description": "Input PDF, word document, powerpoint, or image file, uploaded as multipart form data.  Images must be png, jpg, or webp format."
+        }
+      },
+      "type": "object",
+      "title": "Body_marker_api_v1_marker_post"
+    },
+    "Body_run_pipeline_api_v1_pipelines__pipeline_id__run_post": {
+      "properties": {
+        "file_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Url",
+          "description": "Optional file URL (http/https). If provided, the server will download and process it."
+        },
+        "page_range": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Page Range",
+          "description": "Page range to process, e.g. '0,2-4'."
+        },
+        "output_format": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Output Format",
+          "description": "Output format: json, html, markdown, or chunks."
+        },
+        "skip_cache": {
+          "type": "boolean",
+          "title": "Skip Cache",
+          "description": "Skip the executor cache and re-run all steps.",
+          "default": false
+        },
+        "checkpoint_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Checkpoint Id",
+          "description": "Checkpoint from a previous run's convert step. When provided, re-parsing is skipped and only downstream steps run. The file must still be provided."
+        },
+        "webhook_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Webhook Url",
+          "description": "URL to POST when the execution completes."
+        },
+        "processing_location": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Processing Location",
+          "description": "Optional residency region override (e.g. us, eu). When provided, use file_url or direct-upload; multipart uploads are rejected. When omitted, the request uses the team's configured residency and profile."
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Version",
+          "description": "Pipeline version to execute. 0 = use draft steps. Omit to use the active published version (or draft if unpublished)."
+        },
+        "file": {
+          "anyOf": [
+            {
+              "type": "string",
+              "contentMediaType": "application/octet-stream"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File",
+          "description": "Input PDF, word document, powerpoint, or image file, uploaded as multipart form data.  Images must be png, jpg, or webp format."
+        }
+      },
+      "type": "object",
+      "title": "Body_run_pipeline_api_v1_pipelines__pipeline_id__run_post"
+    },
+    "Body_segment_api_v1_segment_post": {
+      "properties": {
+        "file_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Url",
+          "description": "Optional file URL. Provide either file/file_url or checkpoint_id."
+        },
+        "checkpoint_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Checkpoint Id",
+          "description": "Checkpoint ID from a previous /convert request (with save_checkpoint=true). Skips re-parsing when provided."
+        },
+        "segmentation_schema": {
+          "type": "string",
+          "title": "Segmentation Schema",
+          "description": "JSON object (passed as a string) defining how to segment the document. Keys: `segmentation_strategy`: `document_boundary` (split a combined file into its documents) or `custom` (find named sections); defaults to `custom` when `segments` is given, else `document_boundary`. `segments`: list of names or `{name, description}` objects; required for `custom`, not allowed with `document_boundary`. `granularity`: `page` returns page ranges and titles only, with no OCR parse, billed as segment only; `block` lets boundaries fall mid-page and returns parsed markdown (runs Convert); omitted returns page boundaries plus parsed markdown (runs Convert). `prompt`: optional free-text rule (up to 4,000 characters) for where one segment ends and the next begins, e.g. \"start a new segment at each invoice\" or \"treat each email attachment as its own document\". Used by `document_boundary` (page or omitted) and `block` segmentation; ignored when `segments` are given. Examples: {\"segmentation_strategy\": \"document_boundary\", \"granularity\": \"page\"}; {\"granularity\": \"block\", \"prompt\": \"start a new segment at each invoice\"}; {\"segments\": [{\"name\": \"Indemnification\"}]}. The same object (JSON-encoded) is used for segment steps in pipelines via settings.segmentation_schema.",
+          "dashboard": {
+            "description": "JSON schema with segment names and descriptions for identifying page ranges.",
+            "type": "json"
+          }
+        },
+        "mode": {
+          "type": "string",
+          "title": "Mode",
+          "description": "Output mode for parsing (only used when providing a file, not a checkpoint).",
+          "default": "fast",
+          "choices": [
+            "fast",
+            "balanced",
+            "accurate"
+          ],
+          "dashboard": {
+            "description": "Processing mode balancing speed and accuracy."
+          }
+        },
+        "max_pages": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Max Pages",
+          "description": "The maximum number of pages to process."
+        },
+        "page_range": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Page Range",
+          "description": "The page range to process, comma separated like 0,5-10,20.",
+          "dashboard": {
+            "description": "Comma-separated page ranges to process, e.g. '0-2,4'. Leave empty for all pages."
+          }
+        },
+        "save_checkpoint": {
+          "type": "boolean",
+          "title": "Save Checkpoint",
+          "description": "Save a checkpoint after processing for future extraction/segmentation calls.",
+          "default": false,
+          "dashboard": {
+            "description": "Save a checkpoint for later /extract or /segment calls."
+          }
+        },
+        "skip_cache": {
+          "type": "boolean",
+          "title": "Skip Cache",
+          "description": "Skip the cache and re-run.",
+          "default": false,
+          "dashboard": {
+            "description": "Skip cache and re-run processing."
+          }
+        },
+        "webhook_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Webhook Url",
+          "description": "Optional webhook URL to call when the request is complete."
+        },
+        "processing_location": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Processing Location",
+          "description": "Optional residency region override (e.g. us, eu). When provided, use file_url or direct-upload; multipart uploads are rejected. When omitted, the request uses the team's configured residency and profile."
+        },
+        "file": {
+          "anyOf": [
+            {
+              "type": "string",
+              "contentMediaType": "application/octet-stream"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File",
+          "description": "Input PDF, word document, powerpoint, or image file, uploaded as multipart form data.  Images must be png, jpg, or webp format."
+        }
+      },
+      "type": "object",
+      "required": [
+        "segmentation_schema"
+      ],
+      "title": "Body_segment_api_v1_segment_post"
+    },
+    "Body_set_active_pipeline_version_api_v1_custom_pipelines__processor_id__set_active_post": {
+      "properties": {
+        "version": {
+          "type": "integer",
+          "title": "Version",
+          "description": "Version number to set as active"
+        }
+      },
+      "type": "object",
+      "required": [
+        "version"
+      ],
+      "title": "Body_set_active_pipeline_version_api_v1_custom_pipelines__processor_id__set_active_post"
+    },
+    "Body_set_active_pipeline_version_api_v1_custom_processors__processor_id__set_active_post": {
+      "properties": {
+        "version": {
+          "type": "integer",
+          "title": "Version",
+          "description": "Version number to set as active"
+        }
+      },
+      "type": "object",
+      "required": [
+        "version"
+      ],
+      "title": "Body_set_active_pipeline_version_api_v1_custom_processors__processor_id__set_active_post"
+    },
+    "Body_submit_custom_pipeline_api_v1_custom_pipelines_post": {
+      "properties": {
+        "request": {
+          "type": "string",
+          "title": "Request",
+          "description": "Natural language description of desired processor behavior"
+        },
+        "files": {
+          "items": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream"
+          },
+          "type": "array",
+          "title": "Files",
+          "description": "Example documents (PDFs, images, etc.) to use for testing"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Name",
+          "description": "Short display name for the processor (max 120 chars)"
+        },
+        "file_instructions": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Instructions",
+          "description": "JSON array of per-file instructions: [{\"filename\": \"doc.pdf\", \"general_instructions\": \"...\", \"page_instructions\": [{\"page\": 3, \"instructions\": \"...\"}]}]"
+        },
+        "original_params": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Original Params",
+          "description": "JSON string of base ChandraParsePipeline parameters (e.g., '{\"output_formats\": [\"markdown\"]}')"
+        }
+      },
+      "type": "object",
+      "required": [
+        "request",
+        "files"
+      ],
+      "title": "Body_submit_custom_pipeline_api_v1_custom_pipelines_post"
+    },
+    "Body_submit_custom_pipeline_api_v1_custom_processors_post": {
+      "properties": {
+        "request": {
+          "type": "string",
+          "title": "Request",
+          "description": "Natural language description of desired processor behavior"
+        },
+        "files": {
+          "items": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream"
+          },
+          "type": "array",
+          "title": "Files",
+          "description": "Example documents (PDFs, images, etc.) to use for testing"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Name",
+          "description": "Short display name for the processor (max 120 chars)"
+        },
+        "file_instructions": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Instructions",
+          "description": "JSON array of per-file instructions: [{\"filename\": \"doc.pdf\", \"general_instructions\": \"...\", \"page_instructions\": [{\"page\": 3, \"instructions\": \"...\"}]}]"
+        },
+        "original_params": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Original Params",
+          "description": "JSON string of base ChandraParsePipeline parameters (e.g., '{\"output_formats\": [\"markdown\"]}')"
+        }
+      },
+      "type": "object",
+      "required": [
+        "request",
+        "files"
+      ],
+      "title": "Body_submit_custom_pipeline_api_v1_custom_processors_post"
+    },
+    "CreateEvalRequest": {
+      "properties": {
+        "collection_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Collection Id"
+        },
+        "file_ids": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array",
+              "maxItems": 100,
+              "minItems": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Ids"
+        },
+        "variants": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/EvalVariant"
+              },
+              "type": "array",
+              "maxItems": 4,
+              "minItems": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Variants"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Version"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "title": "CreateEvalRequest"
+    },
+    "CreateExtractionSchemaRequest": {
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 200,
+          "title": "Name"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 5000
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Description"
+        },
+        "schema_json": {
+          "additionalProperties": true,
+          "type": "object",
+          "title": "Schema Json",
+          "description": "JSON schema for extraction (must contain 'properties' key)"
+        }
+      },
+      "type": "object",
+      "required": [
+        "name",
+        "schema_json"
+      ],
+      "title": "CreateExtractionSchemaRequest"
+    },
+    "CreatePipelineRequest": {
+      "properties": {
+        "steps": {
+          "items": {
+            "$ref": "#/components/schemas/PipelineStep"
+          },
+          "type": "array",
+          "minItems": 1,
+          "title": "Steps",
+          "description": "Ordered list of pipeline steps"
+        },
+        "reuse_draft": {
+          "type": "boolean",
+          "title": "Reuse Draft",
+          "description": "Find-or-create: when true, reuse the team's most recent unsaved, unarchived draft with an identical ordered step-type chain instead of creating a duplicate. Saved pipelines are never reused.",
+          "default": false
+        }
+      },
+      "type": "object",
+      "required": [
+        "steps"
+      ],
+      "title": "CreatePipelineRequest"
+    },
+    "CreatePipelineVersionRequest": {
+      "properties": {
+        "description": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 500
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Description",
+          "description": "Optional description for this version snapshot"
+        }
+      },
+      "type": "object",
+      "title": "CreatePipelineVersionRequest"
+    },
+    "CustomProcessorInitialResponse": {
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "title": "Success",
+          "description": "Whether the request was accepted",
+          "default": true
+        },
+        "response_check_url": {
+          "type": "string",
+          "title": "Response Check Url",
+          "description": "URL to poll for status and results. Once generation completes, the status response will include the processor_id for execution."
+        }
+      },
+      "type": "object",
+      "required": [
+        "response_check_url"
+      ],
+      "title": "CustomProcessorInitialResponse",
+      "description": "Initial response returned immediately after submitting a custom processor request."
+    },
+    "EvalDifference": {
+      "properties": {
+        "page": {
+          "type": "integer",
+          "title": "Page"
+        },
+        "before": {
+          "type": "string",
+          "title": "Before"
+        },
+        "after": {
+          "type": "string",
+          "title": "After"
+        },
+        "readings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Readings"
+        },
+        "winners": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array",
+          "title": "Winners"
+        },
+        "verdict": {
+          "type": "string",
+          "title": "Verdict"
+        },
+        "decided_by": {
+          "type": "string",
+          "title": "Decided By"
+        },
+        "weight": {
+          "type": "number",
+          "title": "Weight"
+        },
+        "question": {
+          "type": "string",
+          "title": "Question",
+          "default": ""
+        },
+        "boxes": {
+          "items": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "type": "array",
+          "title": "Boxes",
+          "default": []
+        },
+        "description": {
+          "type": "string",
+          "title": "Description",
+          "default": ""
+        }
+      },
+      "type": "object",
+      "required": [
+        "page",
+        "before",
+        "after",
+        "readings",
+        "winners",
+        "verdict",
+        "decided_by",
+        "weight"
+      ],
+      "title": "EvalDifference"
+    },
+    "EvalDifferencesResponse": {
+      "properties": {
+        "file_id": {
+          "type": "integer",
+          "title": "File Id"
+        },
+        "variant_names": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Variant Names"
+        },
+        "differences": {
+          "items": {
+            "$ref": "#/components/schemas/EvalDifference"
+          },
+          "type": "array",
+          "title": "Differences"
+        },
+        "fields": {
+          "items": {
+            "$ref": "#/components/schemas/EvalField"
+          },
+          "type": "array",
+          "title": "Fields",
+          "default": []
+        }
+      },
+      "type": "object",
+      "required": [
+        "file_id",
+        "variant_names",
+        "differences"
+      ],
+      "title": "EvalDifferencesResponse"
+    },
+    "EvalDocumentResult": {
+      "properties": {
+        "file_name": {
+          "type": "string",
+          "title": "File Name"
+        },
+        "file_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Id"
+        },
+        "status": {
+          "type": "string",
+          "title": "Status"
+        },
+        "lookup_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Lookup Key"
+        },
+        "request_id": {
+          "type": "integer",
+          "title": "Request Id"
+        },
+        "share": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Share"
+        },
+        "won": {
+          "type": "integer",
+          "title": "Won",
+          "default": 0
+        },
+        "decided": {
+          "type": "integer",
+          "title": "Decided",
+          "default": 0
+        },
+        "undecided": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Undecided",
+          "default": 0
+        }
+      },
+      "type": "object",
+      "required": [
+        "file_name",
+        "status",
+        "request_id"
+      ],
+      "title": "EvalDocumentResult"
+    },
+    "EvalField": {
+      "properties": {
+        "path": {
+          "type": "string",
+          "title": "Path"
+        },
+        "description": {
+          "type": "string",
+          "title": "Description",
+          "default": ""
+        },
+        "values": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "title": "Values"
+        }
+      },
+      "type": "object",
+      "required": [
+        "path",
+        "values"
+      ],
+      "title": "EvalField"
+    },
+    "EvalFile": {
+      "properties": {
+        "file_id": {
+          "type": "integer",
+          "title": "File Id"
+        },
+        "file_name": {
+          "type": "string",
+          "title": "File Name"
+        },
+        "comparison": {
+          "type": "string",
+          "title": "Comparison",
+          "default": "pending"
+        },
+        "comparison_error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Comparison Error"
+        }
+      },
+      "type": "object",
+      "required": [
+        "file_id",
+        "file_name"
+      ],
+      "title": "EvalFile"
+    },
+    "EvalListResponse": {
+      "properties": {
+        "evals": {
+          "items": {
+            "$ref": "#/components/schemas/EvalResponse"
+          },
+          "type": "array",
+          "title": "Evals"
+        },
+        "total": {
+          "type": "integer",
+          "title": "Total"
+        }
+      },
+      "type": "object",
+      "required": [
+        "evals",
+        "total"
+      ],
+      "title": "EvalListResponse"
+    },
+    "EvalResponse": {
+      "properties": {
+        "eval_id": {
+          "type": "integer",
+          "title": "Eval Id"
+        },
+        "pipeline_id": {
+          "type": "string",
+          "title": "Pipeline Id"
+        },
+        "pipeline_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Pipeline Name"
+        },
+        "pipeline_version": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Pipeline Version"
+        },
+        "compared_step": {
+          "type": "string",
+          "title": "Compared Step",
+          "default": "convert"
+        },
+        "collection_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Collection Id"
+        },
+        "file_ids": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "File Ids"
+        },
+        "files": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/EvalFile"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Files"
+        },
+        "status": {
+          "type": "string",
+          "title": "Status"
+        },
+        "variants": {
+          "items": {
+            "$ref": "#/components/schemas/EvalVariantResult"
+          },
+          "type": "array",
+          "title": "Variants"
+        },
+        "created": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Created"
+        }
+      },
+      "type": "object",
+      "required": [
+        "eval_id",
+        "pipeline_id",
+        "pipeline_version",
+        "collection_id",
+        "file_ids",
+        "status",
+        "variants",
+        "created"
+      ],
+      "title": "EvalResponse"
+    },
+    "EvalVariant": {
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Name"
+        },
+        "steps": {
+          "additionalProperties": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "type": "object",
+          "title": "Steps"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "title": "EvalVariant"
+    },
+    "EvalVariantResult": {
+      "properties": {
+        "name": {
+          "type": "string",
+          "title": "Name"
+        },
+        "steps": {
+          "additionalProperties": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "type": "object",
+          "title": "Steps"
+        },
+        "status": {
+          "type": "string",
+          "title": "Status"
+        },
+        "share": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Share"
+        },
+        "won": {
+          "type": "integer",
+          "title": "Won"
+        },
+        "decided": {
+          "type": "integer",
+          "title": "Decided"
+        },
+        "documents_compared": {
+          "type": "integer",
+          "title": "Documents Compared"
+        },
+        "page_breaks_passed": {
+          "type": "integer",
+          "title": "Page Breaks Passed",
+          "default": 0
+        },
+        "page_breaks_total": {
+          "type": "integer",
+          "title": "Page Breaks Total",
+          "default": 0
+        },
+        "documents_total": {
+          "type": "integer",
+          "title": "Documents Total"
+        },
+        "convert_settings": {
+          "additionalProperties": true,
+          "type": "object",
+          "title": "Convert Settings"
+        },
+        "extract_settings": {
+          "additionalProperties": true,
+          "type": "object",
+          "title": "Extract Settings"
+        },
+        "undecided": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Undecided",
+          "default": 0
+        },
+        "rate_per_1000_pages_cents": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Rate Per 1000 Pages Cents"
+        },
+        "seconds_per_page": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Seconds Per Page"
+        },
+        "documents": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/EvalDocumentResult"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Documents"
+        }
+      },
+      "type": "object",
+      "required": [
+        "name",
+        "steps",
+        "status",
+        "share",
+        "won",
+        "decided",
+        "documents_compared",
+        "documents_total"
+      ],
+      "title": "EvalVariantResult"
+    },
+    "ExtractionGenSchemasRequest": {
+      "properties": {
+        "checkpoint_id": {
+          "type": "string",
+          "title": "Checkpoint Id"
+        },
+        "webhook_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Webhook Url"
+        },
+        "processing_location": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Processing Location",
+          "description": "Optional residency region override (e.g. us, eu). When provided, use file_url or direct-upload; multipart uploads are rejected. When omitted, the request uses the team's configured residency and profile."
+        }
+      },
+      "type": "object",
+      "required": [
+        "checkpoint_id"
+      ],
+      "title": "ExtractionGenSchemasRequest"
+    },
+    "ExtractionGenSchemasResponse": {
+      "properties": {
+        "progress_percent": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "maximum": 100.0,
+              "minimum": 0.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Progress Percent",
+          "description": "Estimated overall work completed, from 0 to 100. May pause; not an estimate of time remaining. Null when unavailable. 100 means a successful result is ready."
+        },
+        "success": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Success"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Error"
+        },
+        "suggestions": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/GenSchema"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "type": "string",
+          "title": "Status"
+        },
+        "result_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Result Url",
+          "description": "Signed URL for downloading the completed result JSON when direct result download is required."
+        },
+        "expires_in": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Expires In",
+          "description": "Number of seconds until result_url expires."
+        },
+        "page_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Page Count"
+        },
+        "total_cost": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Total Cost"
+        }
+      },
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "title": "ExtractionGenSchemasResponse"
+    },
+    "ExtractionSchemaListResponse": {
+      "properties": {
+        "schemas": {
+          "items": {
+            "$ref": "#/components/schemas/ExtractionSchemaResponse"
+          },
+          "type": "array",
+          "title": "Schemas"
+        },
+        "total": {
+          "type": "integer",
+          "title": "Total"
+        }
+      },
+      "type": "object",
+      "required": [
+        "schemas",
+        "total"
+      ],
+      "title": "ExtractionSchemaListResponse"
+    },
+    "ExtractionSchemaResponse": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "schema_id": {
+          "type": "string",
+          "title": "Schema Id"
+        },
+        "name": {
+          "type": "string",
+          "title": "Name"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Description"
+        },
+        "schema_json": {
+          "additionalProperties": true,
+          "type": "object",
+          "title": "Schema Json"
+        },
+        "version": {
+          "type": "integer",
+          "title": "Version"
+        },
+        "version_history": {
+          "anyOf": [
+            {
+              "items": {},
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Version History"
+        },
+        "archived": {
+          "type": "boolean",
+          "title": "Archived"
+        },
+        "created": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Created"
+        },
+        "updated": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Updated"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "schema_id",
+        "name",
+        "description",
+        "schema_json",
+        "version",
+        "archived",
+        "created",
+        "updated"
+      ],
+      "title": "ExtractionSchemaResponse"
+    },
+    "HealthResponse": {
+      "properties": {
+        "status": {
+          "type": "string",
+          "title": "Status",
+          "description": "The status of the service. Should be 'ok' if the service is running correctly."
+        }
+      },
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "title": "HealthResponse"
+    },
+    "InitialResponse": {
+      "properties": {
+        "success": {
+          "type": "boolean",
+          "title": "Success",
+          "description": "Whether the request was successful.",
+          "default": true
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Error",
+          "description": "If the request was not successful, this will contain an error message."
+        },
+        "request_id": {
+          "type": "string",
+          "title": "Request Id",
+          "description": "The ID of the request. This ID can be used to check the status of the request."
+        },
+        "request_check_url": {
+          "type": "string",
+          "title": "Request Check Url",
+          "description": "The URL to check the status of the request and get results."
+        },
+        "versions": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Versions",
+          "description": "A dictionary of the versions of the libraries used in the request."
+        },
+        "checkpoint_reused": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Checkpoint Reused",
+          "description": "True when this run automatically reused a checkpoint from a previous run of the same file, so the conversion step is not re-billed. Absent/None otherwise."
+        }
+      },
+      "type": "object",
+      "required": [
+        "request_id",
+        "request_check_url"
+      ],
+      "title": "InitialResponse"
+    },
+    "MarkerFinalResponse": {
+      "properties": {
+        "progress_percent": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "maximum": 100.0,
+              "minimum": 0.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Progress Percent",
+          "description": "Estimated overall work completed, from 0 to 100. May pause; not an estimate of time remaining. Null when unavailable. 100 means a successful result is ready."
+        },
+        "status": {
+          "type": "string",
+          "title": "Status",
+          "description": "The status of the request. Should be 'complete' when the request is done."
+        },
+        "result_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Result Url",
+          "description": "Signed URL for downloading the completed result JSON when direct result download is required."
+        },
+        "expires_in": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Expires In",
+          "description": "Number of seconds until result_url expires."
+        },
+        "output_format": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Output Format",
+          "description": "The format of the output.  'markdown' or 'json'."
+        },
+        "chunks": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Chunks",
+          "description": "The output in chunks format.  The top-level key 'blocks' contains a list of blocks from the document with metadata."
+        },
+        "json": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Json",
+          "description": "The JSON representation of the PDF if the output format is 'json'."
+        },
+        "markdown": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Markdown",
+          "description": "The markdown representation of the PDF if the output format is 'markdown'."
+        },
+        "html": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Html",
+          "description": "The HTML representation of the PDF if the output format is 'html'."
+        },
+        "extraction_schema_json": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Extraction Schema Json",
+          "description": "The filled-in extraction schema. Once confidence scoring finishes, scored fields gain a _score sibling next to their _citations: the confidence that the value is right given its citations. Null fields, fields without citations, and fields whose verification failed have no _score (see extraction_scoring_status)."
+        },
+        "extraction_score_average": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Extraction Score Average",
+          "description": "Average confidence score (0-5) across all extracted fields. Null while scoring is running, or when extraction_scoring_status is 'partial' or 'failed'."
+        },
+        "extraction_scoring_status": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "complete",
+                "partial",
+                "failed"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Extraction Scoring Status",
+          "description": "Outcome of background confidence scoring (fast mode). 'complete': every top-level field with a value and citations was scored. 'partial': some fields have no _score sibling and extraction_score_average is null. 'failed': no scores are available. Null while scoring is still running or when scoring does not apply."
+        },
+        "extraction_mode": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Extraction Mode",
+          "description": "The extraction mode used for this request: 'turbo', 'fast', 'balanced', or 'accurate'."
+        },
+        "segmentation_results": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Segmentation Results",
+          "description": "Results of document segmentation showing page ranges for each identified segment. Contains segment names, page ranges, and confidence levels (high/medium/low)."
+        },
+        "segmentation_schema": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Segmentation Schema",
+          "description": "The segmentation schema that was applied to this request, echoed back for reference."
+        },
+        "images": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Images",
+          "description": "A dictionary of the images in the PDF, where the key is the filename for the image, and the value is the base64 encoded image.  Images should be stored in the same directory as the PDF."
+        },
+        "metadata": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Metadata",
+          "description": "A dictionary of metadata about the PDF and the conversion process."
+        },
+        "success": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Success",
+          "description": "Whether the conversion was successful."
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Error",
+          "description": "If the conversion was not successful, this will contain an error message."
+        },
+        "parse_quality_score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Parse Quality Score",
+          "description": "The parse quality score of the output, if available."
+        },
+        "page_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Page Count",
+          "description": "The number of pages that were converted."
+        },
+        "total_cost": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Total Cost",
+          "description": "The total cost of the conversion.",
+          "deprecated": true
+        },
+        "cost_breakdown": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cost Breakdown",
+          "description": "A dictionary of the cost breakdown of this request. Includes the list cost without discounts and final cost to clients after any discounts (e.g. for opting into model training)."
+        },
+        "runtime": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Runtime",
+          "description": "The runtime of the conversion."
+        },
+        "checkpoint_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Checkpoint Id",
+          "description": "The ID of the checkpoint that was created for this conversion.  This can be used to retrieve the checkpoint later."
+        },
+        "versions": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Versions",
+          "description": "A dictionary of the versions of the libraries used in the request."
+        }
+      },
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "title": "MarkerFinalResponse"
+    },
+    "PipelineExecutionListResponse": {
+      "properties": {
+        "executions": {
+          "items": {
+            "$ref": "#/components/schemas/PipelineExecutionResponse"
+          },
+          "type": "array",
+          "title": "Executions"
+        },
+        "total": {
+          "type": "integer",
+          "title": "Total"
+        }
+      },
+      "type": "object",
+      "required": [
+        "executions",
+        "total"
+      ],
+      "title": "PipelineExecutionListResponse"
+    },
+    "PipelineExecutionResponse": {
+      "properties": {
+        "progress_percent": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "maximum": 100.0,
+              "minimum": 0.0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Progress Percent",
+          "description": "Estimated overall work completed. Null when unavailable; 100 only on successful completion."
+        },
+        "execution_id": {
+          "type": "string",
+          "title": "Execution Id"
+        },
+        "pipeline_id": {
+          "type": "string",
+          "title": "Pipeline Id"
+        },
+        "pipeline_version": {
+          "type": "integer",
+          "title": "Pipeline Version"
+        },
+        "status": {
+          "type": "string",
+          "title": "Status"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/components/schemas/PipelineExecutionStepResponse"
+          },
+          "type": "array",
+          "title": "Steps"
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Started At"
+        },
+        "completed_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Completed At"
+        },
+        "created": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Created"
+        },
+        "config_snapshot": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Config Snapshot"
+        },
+        "input_config": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Input Config"
+        },
+        "rate_breakdown": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Rate Breakdown"
+        }
+      },
+      "type": "object",
+      "required": [
+        "execution_id",
+        "pipeline_id",
+        "pipeline_version",
+        "status",
+        "steps"
+      ],
+      "title": "PipelineExecutionResponse"
+    },
+    "PipelineExecutionStepResponse": {
+      "properties": {
+        "step_index": {
+          "type": "integer",
+          "title": "Step Index"
+        },
+        "step_type": {
+          "type": "string",
+          "title": "Step Type"
+        },
+        "status": {
+          "type": "string",
+          "title": "Status"
+        },
+        "lookup_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Lookup Key"
+        },
+        "result_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Result Url"
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Started At"
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Finished At"
+        },
+        "error_message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Error Message"
+        },
+        "checkpoint_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Checkpoint Id"
+        },
+        "checkpoint_reused": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Checkpoint Reused"
+        }
+      },
+      "type": "object",
+      "required": [
+        "step_index",
+        "step_type",
+        "status"
+      ],
+      "title": "PipelineExecutionStepResponse"
+    },
+    "PipelineListResponse": {
+      "properties": {
+        "pipelines": {
+          "items": {
+            "$ref": "#/components/schemas/PipelineResponse"
+          },
+          "type": "array",
+          "title": "Pipelines"
+        },
+        "total": {
+          "type": "integer",
+          "title": "Total"
+        }
+      },
+      "type": "object",
+      "required": [
+        "pipelines",
+        "total"
+      ],
+      "title": "PipelineListResponse"
+    },
+    "PipelineReference": {
+      "properties": {
+        "pipeline_id": {
+          "type": "string",
+          "title": "Pipeline Id"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Name"
+        },
+        "created": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Created"
+        }
+      },
+      "type": "object",
+      "required": [
+        "pipeline_id"
+      ],
+      "title": "PipelineReference",
+      "description": "A pipeline that references a custom processor."
+    },
+    "PipelineResponse": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "pipeline_id": {
+          "type": "string",
+          "title": "Pipeline Id"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Name"
+        },
+        "steps": {
+          "items": {},
+          "type": "array",
+          "title": "Steps"
+        },
+        "is_saved": {
+          "type": "boolean",
+          "title": "Is Saved"
+        },
+        "archived": {
+          "type": "boolean",
+          "title": "Archived"
+        },
+        "active_version": {
+          "type": "integer",
+          "title": "Active Version"
+        },
+        "created": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Created"
+        },
+        "updated": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Updated"
+        },
+        "reused": {
+          "type": "boolean",
+          "title": "Reused",
+          "default": false
+        },
+        "draft_differs": {
+          "type": "boolean",
+          "title": "Draft Differs",
+          "default": false
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "pipeline_id",
+        "name",
+        "steps",
+        "is_saved",
+        "archived",
+        "active_version",
+        "created",
+        "updated"
+      ],
+      "title": "PipelineResponse"
+    },
+    "PipelineStep": {
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "convert",
+            "extract",
+            "segment",
+            "custom",
+            "fill",
+            "redact"
+          ],
+          "title": "Type",
+          "description": "The type of processing step"
+        },
+        "settings": {
+          "additionalProperties": true,
+          "type": "object",
+          "title": "Settings",
+          "description": "Step-specific executor settings. For extract steps, includes 'page_schema' (JSON string, same format as the /extract endpoint's page_schema). For segment steps, includes 'segmentation_schema' (JSON string, same format as the /segment endpoint's segmentation_schema). These flow directly to the executor via config.update(settings)."
+        },
+        "custom_processor_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Custom Processor Id",
+          "description": "Custom processor ID (cp_XXXXX) for custom steps"
+        },
+        "pending_check_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Pending Check Url",
+          "description": "URL to poll for processor creation status (temporary, cleared on completion)"
+        },
+        "pending_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Pending Name",
+          "description": "Display name while processor is generating (temporary, cleared on completion)"
+        }
+      },
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "title": "PipelineStep"
+    },
+    "PipelineVersionListResponse": {
+      "properties": {
+        "versions": {
+          "items": {
+            "$ref": "#/components/schemas/PipelineVersionResponse"
+          },
+          "type": "array",
+          "title": "Versions"
+        },
+        "total": {
+          "type": "integer",
+          "title": "Total"
+        }
+      },
+      "type": "object",
+      "required": [
+        "versions",
+        "total"
+      ],
+      "title": "PipelineVersionListResponse"
+    },
+    "PipelineVersionResponse": {
+      "properties": {
+        "id": {
+          "type": "integer",
+          "title": "Id"
+        },
+        "version": {
+          "type": "integer",
+          "title": "Version"
+        },
+        "steps": {
+          "items": {},
+          "type": "array",
+          "title": "Steps"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Description"
+        },
+        "created": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Created"
+        }
+      },
+      "type": "object",
+      "required": [
+        "id",
+        "version",
+        "steps",
+        "description",
+        "created"
+      ],
+      "title": "PipelineVersionResponse"
+    },
+    "PipelinesUsingProcessorResponse": {
+      "properties": {
+        "pipelines": {
+          "items": {
+            "$ref": "#/components/schemas/PipelineReference"
+          },
+          "type": "array",
+          "title": "Pipelines"
+        }
+      },
+      "type": "object",
+      "title": "PipelinesUsingProcessorResponse",
+      "description": "Response listing pipelines that use a given custom processor."
+    },
+    "SavePipelineRequest": {
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 120,
+          "title": "Name",
+          "description": "Display name for the saved pipeline",
+          "default": ""
+        }
+      },
+      "type": "object",
+      "title": "SavePipelineRequest"
+    },
+    "SegmentSpanResponse": {
+      "properties": {
+        "name": {
+          "type": "string",
+          "title": "Name"
+        },
+        "pages": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array",
+          "minItems": 1,
+          "title": "Pages",
+          "description": "0-indexed pages this segment claims."
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "high",
+                "medium",
+                "low"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Confidence"
+        }
+      },
+      "type": "object",
+      "required": [
+        "name",
+        "pages"
+      ],
+      "title": "SegmentSpanResponse",
+      "description": "Production /segment sense: one segment of a file split into documents\n\u2014 ``{name, pages[], confidence}`` (supports non-contiguous segments).\nPages 0-indexed at the API boundary."
+    },
+    "UpdateExtractionSchemaRequest": {
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Name"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 5000
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Description"
+        },
+        "schema_json": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Schema Json"
+        },
+        "archived": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Archived"
+        },
+        "create_new_version": {
+          "type": "boolean",
+          "title": "Create New Version",
+          "description": "If true, creates a new version instead of updating the current one",
+          "default": false
+        }
+      },
+      "type": "object",
+      "title": "UpdateExtractionSchemaRequest"
+    },
+    "UpdatePipelineRequest": {
+      "properties": {
+        "steps": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/components/schemas/PipelineStep"
+              },
+              "type": "array",
+              "minItems": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Steps",
+          "description": "Ordered list of pipeline steps"
+        }
+      },
+      "type": "object",
+      "title": "UpdatePipelineRequest"
+    }
+  }
+}

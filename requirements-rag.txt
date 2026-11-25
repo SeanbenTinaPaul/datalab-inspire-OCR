@@ -1,0 +1,26 @@
+# Core 0-VRAM CPU Hybrid RAG & Chemical Entity Grounding Stack (Windows 11 / Python 3.12)
+lancedb>=0.25.0
+pyarrow>=18.0.0
+pythainlp>=5.0.0
+rapidfuzz>=3.9.0
+duckdb>=1.1.0
+openpyxl>=3.1.5
+python-docx>=1.1.2
+beautifulsoup4>=4.12.3
+lxml>=5.2.0
+pyyaml>=6.0.1
+pydantic>=2.7.0
+pydantic-settings>=2.2.0
+httpx>=0.27.0
+pillow>=10.3.0
+numpy>=1.26.4
+onnxruntime>=1.19.0
+pypdfium2>=4.30.0
+
+# Desktop Workstation Rig 2 (Drive D:) only — One-Time ONNX Export & Full Ingestion Stack
+# docling>=2.48.0
+# optimum[onnxruntime]>=1.24.0
+# transformers>=4.48.0
+# tokenizers>=0.21.0
+# instructor>=1.7.0
+# openai>=1.60.0

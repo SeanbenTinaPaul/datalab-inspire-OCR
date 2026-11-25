@@ -1,0 +1,239 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Datalab-Inspire-OCR Recreated Pipeline & Model Roles",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": ".archify/workflow-datalab-ocr-recreate-20261117-112514/datalab-ocr-recreate.html"
+  },
+  "lanes": [
+    { "id": "vlm_models", "label": "Local VLM Placeholders" },
+    { "id": "pipeline", "label": "Pipeline Orchestrator" },
+    { "id": "cpu_models", "label": "CPU Deterministic Engine" },
+    { "id": "repair_lane", "label": "Audit & Accurate Repair", "variant": "exception" }
+  ],
+  "phases": [
+    { "id": "parse_phase", "label": "1. Convert & OCR Routing", "fromCol": 0, "toCol": 2 },
+    { "id": "extract_phase", "label": "2. Extract & Ground", "fromCol": 3, "toCol": 4, "variant": "emphasis" },
+    { "id": "verify_phase", "label": "3. Audit", "fromCol": 5, "toCol": 5, "variant": "security" }
+  ],
+  "mainPath": [
+    "intake",
+    "convert_proc",
+    "checkpoint_store",
+    "extract_proc",
+    "citation_align",
+    "final_output"
+  ],
+  "nodes": [
+    {
+      "id": "intake",
+      "lane": "pipeline",
+      "col": 0,
+      "type": "frontend",
+      "label": "CLI & FastAPI",
+      "sublabel": "pl_YiNs8T5rQaJ- / REST",
+      "tag": "convert -> extract",
+      "width": 116
+    },
+    {
+      "id": "convert_proc",
+      "lane": "pipeline",
+      "col": 1,
+      "type": "backend",
+      "label": "Convert Engine",
+      "sublabel": "lite | fast | accurate",
+      "tag": "DPI 96..240",
+      "width": 116
+    },
+    {
+      "id": "checkpoint_store",
+      "lane": "pipeline",
+      "col": 2,
+      "type": "database",
+      "label": "Checkpoint Cache",
+      "sublabel": "blocks + word_bboxes",
+      "tag": "checkpoint_reused",
+      "width": 116
+    },
+    {
+      "id": "extract_proc",
+      "lane": "pipeline",
+      "col": 3,
+      "type": "backend",
+      "label": "Extract Engine",
+      "sublabel": "schema <= 750 fields",
+      "tag": "partition + extract",
+      "width": 116
+    },
+    {
+      "id": "citation_align",
+      "lane": "pipeline",
+      "col": 4,
+      "type": "backend",
+      "label": "Phrase Grounding",
+      "sublabel": "offset + pixel bbox",
+      "tag": "score 1.0 match",
+      "width": 116
+    },
+    {
+      "id": "final_output",
+      "lane": "pipeline",
+      "col": 5,
+      "type": "frontend",
+      "label": "Final Response",
+      "sublabel": "JSON + _citations",
+      "tag": "Forge Evals ready",
+      "width": 116
+    },
+    {
+      "id": "hf_chandra",
+      "lane": "vlm_models",
+      "col": 1,
+      "type": "cloud",
+      "label": "HF Open-Weight",
+      "sublabel": "Chandra-OCR-2 / Surya",
+      "tag": "hf-local placeholder",
+      "width": 116
+    },
+    {
+      "id": "ollama_vlm",
+      "lane": "vlm_models",
+      "col": 2,
+      "type": "messagebus",
+      "label": "Ollama Vision",
+      "sublabel": "qwen2.5vl /api/chat",
+      "tag": "127.0.0.1:11434",
+      "width": 116
+    },
+    {
+      "id": "llamacpp_vlm",
+      "lane": "vlm_models",
+      "col": 3,
+      "type": "external",
+      "label": "llama.cpp Server",
+      "sublabel": "GGUF + mmproj /v1",
+      "tag": "127.0.0.1:8080",
+      "width": 116
+    },
+    {
+      "id": "evals_judge",
+      "lane": "vlm_models",
+      "col": 4,
+      "type": "security",
+      "label": "Forge Evals",
+      "sublabel": "Fast | Bal | Accurate",
+      "tag": "variant diff judge",
+      "width": 116
+    },
+    {
+      "id": "pdfium_judge",
+      "lane": "cpu_models",
+      "col": 1,
+      "type": "security",
+      "label": "pypdfium2 Judge",
+      "sublabel": "words + score 0..1",
+      "tag": "pdftext probe",
+      "width": 116
+    },
+    {
+      "id": "layout_table",
+      "lane": "cpu_models",
+      "col": 2,
+      "type": "backend",
+      "label": "Layout & Table",
+      "sublabel": "XY-cut + colspan HTML",
+      "tag": "min_recon_score",
+      "width": 116
+    },
+    {
+      "id": "det_extractor",
+      "lane": "cpu_models",
+      "col": 3,
+      "type": "backend",
+      "label": "Rule Extractor",
+      "sublabel": "KV + table matcher",
+      "tag": "synonym + coerce",
+      "width": 116
+    },
+    {
+      "id": "det_verifier",
+      "lane": "cpu_models",
+      "col": 4,
+      "type": "security",
+      "label": "Rule Verifier",
+      "sublabel": "verbatim + num audit",
+      "tag": "PASS | FAIL_*",
+      "width": 116
+    },
+    {
+      "id": "verify_gate",
+      "lane": "repair_lane",
+      "col": 4,
+      "type": "security",
+      "label": "Audit Gate",
+      "sublabel": "FAIL_FIX | MISSING",
+      "tag": "balanced / accurate",
+      "width": 116
+    },
+    {
+      "id": "repair_pass",
+      "lane": "repair_lane",
+      "col": 5,
+      "type": "messagebus",
+      "label": "Repair Pass",
+      "sublabel": "re-extract w/ feedback",
+      "tag": "accurate 2nd pass",
+      "width": 116
+    }
+  ],
+  "edges": [
+    { "id": "e_intake_conv", "from": "intake", "to": "convert_proc", "label": "PDF / img", "variant": "emphasis" },
+    { "id": "e_conv_ckpt", "from": "convert_proc", "to": "checkpoint_store", "label": "ckpt save", "variant": "emphasis" },
+    { "id": "e_ckpt_ext", "from": "checkpoint_store", "to": "extract_proc", "label": "reuse", "variant": "emphasis" },
+    { "id": "e_ext_cit", "from": "extract_proc", "to": "citation_align", "label": "ground", "variant": "emphasis" },
+    { "id": "e_cit_out", "from": "citation_align", "to": "final_output", "label": "verified", "variant": "emphasis" },
+    { "id": "e_conv_hf", "from": "convert_proc", "to": "hf_chandra", "fromSide": "top", "toSide": "bottom", "label": "scanned / OCR", "variant": "dashed", "role": "branch" },
+    { "id": "e_ollama_ckpt", "from": "ollama_vlm", "to": "checkpoint_store", "fromSide": "bottom", "toSide": "top", "label": "table HTML", "variant": "dashed", "role": "branch" },
+    { "id": "e_llama_ext", "from": "llamacpp_vlm", "to": "extract_proc", "fromSide": "bottom", "toSide": "top", "label": "VLM JSON", "variant": "dashed", "role": "branch" },
+    { "id": "e_cit_evals", "from": "citation_align", "to": "evals_judge", "fromSide": "top", "toSide": "bottom", "label": "compare runs", "variant": "dashed", "role": "branch" },
+    { "id": "e_conv_pdfium", "from": "convert_proc", "to": "pdfium_judge", "fromSide": "bottom", "toSide": "top", "label": "word probe", "variant": "default" },
+    { "id": "e_pdfium_layout", "from": "pdfium_judge", "to": "layout_table", "label": "digital", "variant": "default" },
+    { "id": "e_layout_ckpt", "from": "layout_table", "to": "checkpoint_store", "fromSide": "top", "toSide": "bottom", "label": "parsed blocks", "variant": "default" },
+    { "id": "e_ext_det", "from": "extract_proc", "to": "det_extractor", "fromSide": "bottom", "toSide": "top", "label": "block context", "variant": "default" },
+    { "id": "e_det_ver", "from": "det_extractor", "to": "det_verifier", "label": "cand KV", "variant": "default" },
+    { "id": "e_ver_cit", "from": "det_verifier", "to": "citation_align", "fromSide": "top", "toSide": "bottom", "label": "PASS verdict", "variant": "default" },
+    { "id": "e_ver_gate", "from": "det_verifier", "to": "verify_gate", "fromSide": "bottom", "toSide": "top", "label": "FAIL / MISSING", "variant": "security", "role": "error" },
+    { "id": "e_gate_repair", "from": "verify_gate", "to": "repair_pass", "label": "feedback", "variant": "security", "role": "branch" },
+    { "id": "e_repair_out", "from": "repair_pass", "to": "final_output", "fromSide": "right", "toSide": "right", "route": "outside-right", "variant": "emphasis", "role": "return", "width": 1.2 }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "CPU Deterministic Models (Default on Rig 1)",
+      "items": [
+        "pypdfium2 + Quality Judge: extracts character/word pixel bboxes and scores text-layer integrity [0.0..1.0] to flag scanned or garbled CMap pages",
+        "HybridLayoutDetector + Table Reconstructor: 2-column reading order, SectionHeader hierarchy, PageHeader/Footer isolation, and HTML <table> colspan grid with min_recon_score (0.50 fast / 0.75 balanced / 0.90 accurate)",
+        "Deterministic Extractor & Verifier: matches KV pairs and HTML tables via synonym aliases, grounds phrase bboxes, and audits values/row counts for PASS, FAIL_FIX, or ITEMS_MISSING"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Local VLM & Open-Weight Placeholders (GPU Rig 2 Opt-In)",
+      "items": [
+        "hf-local (datalab-to/Chandra-OCR-2 / Surya): full-page layout-aware OCR and verbatim transcription on scanned/low-quality pages (cached on E:/Download_hub/hf_cache)",
+        "ollama (http://127.0.0.1:11434, qwen2.5vl:7b): local vision-LLM table HTML rewriting (LLMTableProcessor equivalent) and schema-guided JSON extraction",
+        "llama-cpp (http://127.0.0.1:8080/v1, GGUF + mmproj): local llama-server OpenAI-compatible multimodal extraction, independent verification, and Accurate repair pass"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Mode Matrix & Pipeline pl_YiNs8T5rQaJ-",
+      "items": [
+        "Convert modes: lite (CPU only, no add-ons/checkpoints), fast (144 DPI, score>=0.50), balanced (192 DPI, score>=0.75, hybrid OCR routing), accurate (240 DPI, score>=0.90, table/page refinement)",
+        "Extract modes: turbo (raw text/image, no citations), fast (1..5 _score), balanced (_meta reasoning + independent verification), accurate (completeness audit + automated 2nd-pass self-correction)"
+      ]
+    }
+  ]
+}

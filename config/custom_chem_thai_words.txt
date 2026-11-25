@@ -1,0 +1,120 @@
+# Custom Thai & English Analytical Chemistry / ISO/IEC 17025 / Gov QA Dictionary
+# One token per line (# comments allowed). Loaded read-only into PyThaiNLP dict_trie.
+
+# Standards, Agencies & QA Document Types
+ISO/IEC 17025
+ISO/IEC 17025:2017
+ประกาศกระทรวงสาธารณสุข
+กรมวิทยาศาสตร์การแพทย์
+กรมปศุสัตว์
+กรมควบคุมมลพิษ
+สำนักงานมาตรฐานสินค้าเกษตรและอาหารแห่งชาติ
+ห้องปฏิบัติการทดสอบ
+วิธีทดสอบมาตรฐาน
+ใบรับรองผลการวิเคราะห์
+ขอบข่ายการรับรอง
+ความไม่แน่นอนของการวัด
+ขีดจำกัดการตรวจวัด
+ขีดจำกัดของการวิเคราะห์เชิงปริมาณ
+การสอบเทียบเครื่องมือ
+ค่าความเที่ยง
+ค่าความแม่น
+เปอร์เซ็นต์การคืนกลับ
+
+# Heavy Metals & Inorganic Analytes
+ตะกั่ว
+แคดเมียม
+สารหนู
+ปรอท
+โครเมียม
+ทองแดง
+สังกะสี
+ไนเตรต
+ไนไตรท์
+แอมโมเนีย
+คลอไรด์
+ซัลเฟต
+ไซยาไนด์
+ฟลูออไรด์
+
+# Organic Contaminants, Veterinary Residues & Mycotoxins
+ฟอร์มาลดีไฮด์
+คลอแรมเฟนิคอล
+เอนโรฟลอกซาซิน
+ซัลฟาเมทาซีน
+เตตราไซคลิน
+อะฟลาทอกซิน
+ออกราทอกซิน
+เมลามีน
+สารฟอกขาว
+โซเดียมไฮโดรซัลไฟต์
+บอแรกซ์
+กรดซาลิไซลิก
+
+# Reagents, Acids & Analytical Instrumentation
+กรดซัลฟิวริก
+กรดไฮโดรคลอริก
+กรดไนตริก
+เมทานอล
+อะซิโตไนไตรล์
+โพแทสเซียมไดโครเมต
+สารละลายมาตรฐาน
+โครมาโทกราฟีของเหลวสมรรถนะสูง
+แก๊สโครมาโทกราฟี
+แมสสเปกโตรเมตรี
+อะตอมมิกแอบซอร์พชัน
+อินดักทีฟลีคัปเปิลพลาสมา
+สเปกโทรโฟโตมิเตอร์
+
+# Common Chemical Symbols, Units & Abbreviations
+µg/L
+µg/kg
+mg/L
+mg/kg
+LOD
+LOQ
+MDL
+MRL
+HPLC-MS/MS
+LC-MS/MS
+GC-MS/MS
+ICP-MS
+ICP-OES
+AAS
+UV-Vis
+SOP
+COA
+TOR
+
+# DLD Analytical Reagents, Procurement & TOR Terms
+สำนักตรวจสอบคุณภาพสินค้าปศุสัตว์
+วัสดุวิทยาศาสตร์
+รายละเอียดคุณลักษณะเฉพาะ
+แบบ บก.๐๖
+ราคากลาง
+ประกวดราคาอิเล็กทรอนิกส์
+e-bidding
+Certificate of analysis
+AR grade
+HPLC grade
+LC/MS grade
+LC-MS grade
+น้ำหนักโมเลกุล
+กรัม/โมล
+สารตกค้างหลังจากการระเหยแห้ง
+มิลลิลิตร/ขวด
+มิลลิกรัม/ขวด
+ลิตร/ขวด
+กรัม/ขวด
+กิโลกรัม/ขวด
+ปีงบประมาณ
+Florfenicol-D3
+Thiamphenicol-methyl-d3
+2-Nitrobenzaldehyde
+Acetonitrile
+Formic acid
+Ammonium acetate
+Dimethyl sulfoxide
+Ethyl acetate
+Diethyl ether
+n-Hexane

@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pipeline __PIPELINE_ID__ | Datalab Inspire OCR</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #121722;
+      --surface-2: #19202e;
+      --border: #283246;
+      --ink: #eef2f8;
+      --ink-muted: #9aa7bd;
+      --accent: #f97316;
+      --accent-soft: rgb(249 115 22 / 0.16);
+      --ok: #22c55e;
+      --warn: #eab308;
+      --err: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100dvh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    header.topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.75rem 1.25rem;
+      border-block-end: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand h1 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .pipeline-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      font-family: var(--mono);
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink);
+      padding: 0.45rem 0.9rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    button:hover { border-color: var(--ink-muted); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.primary {
+      background: var(--accent);
+      color: #111;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    main.workspace {
+      display: grid;
+      grid-template-columns: minmax(320px, 1fr) minmax(380px, 1.15fr);
+      min-height: 0;
+    }
+
+    @media (max-width: 960px) {
+      main.workspace { grid-template-columns: 1fr; }
+    }
+
+    section.pane {
+      padding: 1rem 1.25rem;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    section.pane.left { border-inline-end: 1px solid var(--border); }
+
+    h2 {
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      margin: 0 0 0.4rem;
+    }
+
+    h3 {
+      font-size: 0.85rem;
+      margin: 0 0 0.4rem;
+      color: var(--ink);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem;
+    }
+
+    .upload-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .preview-stage {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+      background: #fff;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .preview-stage img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+    }
+
+    .bbox-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.5rem;
+    }
+
+    .mode-btn {
+      text-align: left;
+      padding: 0.55rem 0.65rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .mode-btn[aria-pressed="true"] {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .mode-btn small { color: var(--ink-muted); font-size: 0.75rem; }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    label.inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.85rem;
+      color: var(--ink-muted);
+    }
+
+    select, textarea {
+      font: inherit;
+      background: var(--bg);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.4rem 0.6rem;
+    }
+
+    textarea.schema-editor {
+      width: 100%;
+      min-height: 180px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      line-height: 1.4;
+      resize: vertical;
+    }
+
+    .tablist {
+      display: flex;
+      gap: 0.5rem;
+      border-block-end: 1px solid var(--border);
+      margin-block-end: 0.75rem;
+      overflow-x: auto;
+    }
+
+    .tablist button[role="tab"] {
+      position: relative;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      padding: 0.5rem 0.75rem;
+      color: var(--ink-muted);
+      flex: none;
+    }
+
+    .tablist button[role="tab"][aria-selected="true"] {
+      color: var(--accent);
+    }
+
+    .tablist button[role="tab"][aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 3px solid var(--accent);
+    }
+
+    .field-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .field-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.65rem 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      cursor: pointer;
+    }
+
+    .field-card:hover, .field-card[data-active="true"] {
+      border-color: var(--accent);
+    }
+
+    .field-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .field-name { font-family: var(--mono); font-size: 0.8rem; color: var(--ink-muted); }
+    .field-val { font-weight: 600; font-size: 0.92rem; word-break: break-word; }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.15rem 0.45rem;
+      border-radius: 999px;
+      border: 1px solid currentColor;
+      color: hsl(var(--badge-hue, 142) 70% 55%);
+    }
+
+    .field-reason {
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+      margin: 0;
+    }
+
+    pre.code-out {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      overflow: auto;
+      max-height: 360px;
+      margin: 0;
+      white-space: pre-wrap;
+    }
+
+    .status-line {
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+
+    /* Native Modal Dialog rules per modern-web-guidance */
+    dialog:modal {
+      overscroll-behavior: contain;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      max-width: min(900px, 94vw);
+      width: 100%;
+      padding: 1.25rem;
+    }
+
+    dialog::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background: rgb(0 0 0 / 0.65);
+    }
+
+    .dialog-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-block-end: 0.85rem;
+    }
+
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      max-block-size: min(440px, 70vh);
+      container-type: inline-size;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.84rem;
+    }
+
+    thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 1;
+      background: var(--surface-2);
+    }
+
+    th, td {
+      padding: 0.55rem 0.7rem;
+      border-block-end: 1px solid var(--border);
+      text-align: left;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>tin's first pipeline</h1>
+      <span class="pipeline-pill" id="pipeline-id-pill">__PIPELINE_ID__</span>
+      <span class="pipeline-pill">Convert &rarr; Extract</span>
+    </div>
+    <div class="actions">
+      <button type="button" id="compare-btn">Compare Modes</button>
+      <button type="button" class="primary" id="run-btn">&#9654; Run Pipeline</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="pane left" aria-label="Document input and preview">
+      <div class="card">
+        <h2>Document Source</h2>
+        <div class="upload-bar">
+          <input type="file" id="doc-file" accept=".pdf,.png,.jpg,.jpeg,.webp" aria-label="Upload document" />
+          <button type="button" id="load-sample-btn">Load Sample Invoice</button>
+        </div>
+        <p class="status-line" id="source-status">Ready. Load the sample invoice or upload a PDF/image.</p>
+      </div>
+
+      <div class="card">
+        <h2>Page Preview &amp; Phrase Grounding</h2>
+        <div class="preview-stage" id="preview-stage">
+          <img id="page-img" alt="Document page preview" width="800" height="1035" hidden />
+          <svg class="bbox-layer" id="bbox-svg" aria-hidden="true"></svg>
+        </div>
+      </div>
+    </section>
+
+    <section class="pane right" aria-label="Pipeline configuration and extraction output">
+      <div class="card">
+        <h2>Extract Configuration</h2>
+        <div class="mode-grid" role="group" aria-label="Extraction Mode">
+          <button type="button" class="mode-btn" data-mode="turbo" aria-pressed="false">
+            <strong>Turbo</strong><small>$6/1k &middot; JSON only</small>
+          </button>
+          <button type="button" class="mode-btn" data-mode="fast" aria-pressed="false">
+            <strong>Fast</strong><small>$6/1k &middot; Scores</small>
+          </button>
+          <button type="button" class="mode-btn" data-mode="balanced" aria-pressed="false">
+            <strong>Balanced</strong><small>$15/1k &middot; Verified</small>
+          </button>
+          <button type="button" class="mode-btn" data-mode="accurate" aria-pressed="true">
+            <strong>Accurate</strong><small>$20/1k &middot; Audited</small>
+          </button>
+        </div>
+        <div class="controls-row" style="margin-top: 0.75rem;">
+          <label class="inline" for="citation-select">
+            Citation Granularity:
+            <select id="citation-select">
+              <option value="phrase" selected>phrase (word bboxes)</option>
+              <option value="block">block (block IDs)</option>
+            </select>
+          </label>
+          <label class="inline" for="parse-mode-select">
+            Convert Mode:
+            <select id="parse-mode-select">
+              <option value="accurate" selected>accurate</option>
+              <option value="balanced">balanced</option>
+              <option value="fast">fast</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Extraction Schema (JSON)</h2>
+        <textarea id="schema-editor" class="schema-editor" aria-label="JSON Schema"></textarea>
+      </div>
+
+      <div class="card">
+        <h2>Output</h2>
+        <div class="tablist" role="tablist" aria-label="Output views">
+          <button type="button" role="tab" id="tab-results" aria-selected="true">Extracted Fields</button>
+          <button type="button" role="tab" id="tab-markdown" aria-selected="false">Markdown</button>
+          <button type="button" role="tab" id="tab-json" aria-selected="false">Raw JSON</button>
+        </div>
+
+        <div role="tabpanel" id="panel-results" aria-labelledby="tab-results">
+          <p class="status-line" id="run-summary">Run the pipeline to inspect extracted values, citations, and verification metadata.</p>
+          <div class="field-list" id="field-list"></div>
+        </div>
+
+        <div role="tabpanel" id="panel-markdown" aria-labelledby="tab-markdown" hidden>
+          <pre class="code-out" id="markdown-out" role="region" aria-label="Markdown output" tabindex="0"></pre>
+        </div>
+
+        <div role="tabpanel" id="panel-json" aria-labelledby="tab-json" hidden>
+          <pre class="code-out" id="json-out" role="region" aria-label="Raw JSON output" tabindex="0"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="eval-dialog" closedby="any" aria-labelledby="eval-dialog-title">
+    <div class="dialog-head">
+      <h2 id="eval-dialog-title">Forge Evals &mdash; Mode Comparison</h2>
+      <form method="dialog">
+        <button value="close" autofocus>Close</button>
+      </form>
+    </div>
+    <p class="status-line" id="eval-rec">Running comparison across Fast, Balanced, and Accurate...</p>
+    <div tabindex="0" role="region" aria-labelledby="eval-table-cap" class="table-wrapper">
+      <table>
+        <caption id="eval-table-cap" style="padding: 0.4rem; color: var(--ink-muted);">Mode comparison summary</caption>
+        <thead>
+          <tr>
+            <th>Variant</th>
+            <th>Status</th>
+            <th>Win Share</th>
+            <th>Rate / 1k Pages</th>
+            <th>Latency (s/page)</th>
+          </tr>
+        </thead>
+        <tbody id="eval-tbody"></tbody>
+      </table>
+    </div>
+  </dialog>
+
+  <script>
+    const pipelineId = document.getElementById("pipeline-id-pill").textContent.trim();
+    const docInput = document.getElementById("doc-file");
+    const loadSampleBtn = document.getElementById("load-sample-btn");
+    const runBtn = document.getElementById("run-btn");
+    const compareBtn = document.getElementById("compare-btn");
+    const sourceStatus = document.getElementById("source-status");
+    const pageImg = document.getElementById("page-img");
+    const bboxSvg = document.getElementById("bbox-svg");
+    const schemaEditor = document.getElementById("schema-editor");
+    const citationSelect = document.getElementById("citation-select");
+    const parseModeSelect = document.getElementById("parse-mode-select");
+    const fieldList = document.getElementById("field-list");
+    const runSummary = document.getElementById("run-summary");
+    const markdownOut = document.getElementById("markdown-out");
+    const jsonOut = document.getElementById("json-out");
+    const evalDialog = document.getElementById("eval-dialog");
+    const evalRec = document.getElementById("eval-rec");
+    const evalTbody = document.getElementById("eval-tbody");
+
+    let selectedMode = "accurate";
+    let useSample = true;
+    let pageNatW = 1;
+    let pageNatH = 1;
+
+    // Light dismiss fallback for browsers lacking closedby
+    if (!("closedBy" in HTMLDialogElement.prototype)) {
+      let downOutside = false;
+      const isOutside = (e) => {
+        const r = evalDialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      evalDialog.addEventListener("pointerdown", (e) => { downOutside = isOutside(e); });
+      evalDialog.addEventListener("pointerup", (e) => { if (downOutside && isOutside(e)) evalDialog.close(); });
+    }
+
+    // Mode buttons
+    for (const btn of document.querySelectorAll(".mode-btn")) {
+      btn.addEventListener("click", () => {
+        selectedMode = btn.dataset.mode;
+        for (const b of document.querySelectorAll(".mode-btn")) {
+          b.setAttribute("aria-pressed", String(b === btn));
+        }
+      });
+    }
+
+    // Accessible Tabs
+    const tabMap = [
+      ["tab-results", "panel-results"],
+      ["tab-markdown", "panel-markdown"],
+      ["tab-json", "panel-json"],
+    ];
+    for (const [tabId, panelId] of tabMap) {
+      document.getElementById(tabId).addEventListener("click", () => {
+        for (const [tid, pid] of tabMap) {
+          const active = tid === tabId;
+          document.getElementById(tid).setAttribute("aria-selected", String(active));
+          document.getElementById(pid).hidden = !active;
+        }
+      });
+    }
+
+    async function loadSampleInvoice() {
+      sourceStatus.textContent = "Loading sample invoice...";
+      const res = await fetch("/api/app/playground/sample/sample-invoice/preview");
+      const data = await res.json();
+      useSample = true;
+      pageNatW = data.width;
+      pageNatH = data.height;
+      pageImg.src = "data:image/png;base64," + data.image_base64;
+      pageImg.width = data.width;
+      pageImg.height = data.height;
+      pageImg.hidden = false;
+      bboxSvg.setAttribute("viewBox", `0 0 ${data.width} ${data.height}`);
+      schemaEditor.value = JSON.stringify(data.default_schema, null, 2);
+      sourceStatus.textContent = "Loaded sample-invoice.pdf (Harbor & Pine Field Services, LLC).";
+    }
+
+    docInput.addEventListener("change", () => {
+      if (docInput.files.length > 0) {
+        useSample = false;
+        sourceStatus.textContent = `Selected local file: ${docInput.files[0].name}`;
+      }
+    });
+    loadSampleBtn.addEventListener("click", loadSampleInvoice);
+
+    function drawCitationBoxes(citations) {
+      bboxSvg.innerHTML = "";
+      for (const c of citations || []) {
+        if (!c || typeof c !== "object" || !c.bbox) continue;
+        const [x0, y0, x1, y1] = c.bbox;
+        const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        rect.setAttribute("x", x0);
+        rect.setAttribute("y", y0);
+        rect.setAttribute("width", Math.max(2, x1 - x0));
+        rect.setAttribute("height", Math.max(2, y1 - y0));
+        rect.setAttribute("fill", "rgba(249, 115, 22, 0.22)");
+        rect.setAttribute("stroke", "#f97316");
+        rect.setAttribute("stroke-width", "3");
+        bboxSvg.appendChild(rect);
+      }
+    }
+
+    function renderExtractedFields(extracted) {
+      fieldList.innerHTML = "";
+      for (const [k, v] of Object.entries(extracted)) {
+        if (k.endsWith("_citations") || k.endsWith("_meta") || k.endsWith("_score")) continue;
+        const card = document.createElement("div");
+        card.className = "field-card";
+
+        const head = document.createElement("div");
+        head.className = "field-head";
+        const nameEl = document.createElement("span");
+        nameEl.className = "field-name";
+        nameEl.textContent = k;
+        head.appendChild(nameEl);
+
+        const meta = extracted[k + "_meta"];
+        const score = extracted[k + "_score"];
+        if (meta && meta.verification) {
+          const badge = document.createElement("span");
+          badge.className = "badge";
+          const st = meta.verification.status;
+          badge.style.setProperty("--badge-hue", st === "PASS" ? "142" : "0");
+          badge.textContent = st;
+          head.appendChild(badge);
+        } else if (score) {
+          const badge = document.createElement("span");
+          badge.className = "badge";
+          badge.style.setProperty("--badge-hue", score.score >= 4 ? "142" : "45");
+          badge.textContent = `Score ${score.score}/5`;
+          head.appendChild(badge);
+        }
+        card.appendChild(head);
+
+        const valEl = document.createElement("div");
+        valEl.className = "field-val";
+        valEl.textContent = Array.isArray(v) ? `${v.length} item(s): ` + JSON.stringify(v).slice(0, 140) : String(v);
+        card.appendChild(valEl);
+
+        const reasonTxt = meta?.verification?.feedback || meta?.reasoning || score?.reasoning;
+        if (reasonTxt) {
+          const p = document.createElement("p");
+          p.className = "field-reason";
+          p.textContent = reasonTxt;
+          card.appendChild(p);
+        }
+
+        const cits = extracted[k + "_citations"] || [];
+        card.addEventListener("mouseenter", () => drawCitationBoxes(cits));
+        card.addEventListener("click", () => {
+          for (const el of fieldList.children) el.removeAttribute("data-active");
+          card.setAttribute("data-active", "true");
+          drawCitationBoxes(cits);
+        });
+        fieldList.appendChild(card);
+      }
+    }
+
+    runBtn.addEventListener("click", async () => {
+      runBtn.disabled = true;
+      runSummary.textContent = `Running ${selectedMode} extraction...`;
+      try {
+        const fd = new FormData();
+        if (!useSample && docInput.files.length > 0) {
+          fd.append("file", docInput.files[0]);
+        } else {
+          fd.append("sample_slug", "sample-invoice");
+        }
+        fd.append("extraction_mode", selectedMode);
+        fd.append("citation_granularity", citationSelect.value);
+        fd.append("convert_mode", parseModeSelect.value);
+        fd.append("page_schema", schemaEditor.value);
+
+        const execRes = await fetch(`/api/v1/pipelines/${encodeURIComponent(pipelineId)}/run`, {
+          method: "POST",
+          body: fd,
+        });
+        const execData = await execRes.json();
+        if (!execRes.ok) throw new Error(execData.detail || "Pipeline run failed");
+
+        const stepRes = await fetch(`/api/v1/pipelines/executions/${execData.execution_id}/steps/1/result`);
+        const finalData = await stepRes.json();
+        const extracted = JSON.parse(finalData.extraction_schema_json || "{}");
+
+        runSummary.textContent = `Completed (${finalData.extraction_mode}) in ${finalData.runtime}s | Quality ${finalData.parse_quality_score}/5.0 | Hover a field to view phrase bbox.`;
+        markdownOut.textContent = finalData.markdown || "";
+        jsonOut.textContent = JSON.stringify(extracted, null, 2);
+        renderExtractedFields(extracted);
+      } catch (err) {
+        runSummary.textContent = "Error: " + err.message;
+      } finally {
+        runBtn.disabled = false;
+      }
+    });
+
+    compareBtn.addEventListener("click", async () => {
+      evalDialog.showModal();
+      evalRec.textContent = "Running Fast vs Balanced vs Accurate evaluation...";
+      evalTbody.innerHTML = "";
+      try {
+        const res = await fetch(`/api/v1/pipelines/${encodeURIComponent(pipelineId)}/evals`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ file_ids: [1] }),
+        });
+        const data = await res.json();
+        evalRec.textContent = data.recommendation || "Comparison complete.";
+        for (const v of data.variants || []) {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `<td><strong>${v.name}</strong></td><td>${v.status}</td><td>${v.share} (${v.won}/${v.decided})</td><td>$${(v.rate_per_1000_pages_cents / 100).toFixed(2)}</td><td>${v.seconds_per_page}s</td>`;
+          evalTbody.appendChild(tr);
+        }
+      } catch (err) {
+        evalRec.textContent = "Comparison failed: " + err.message;
+      }
+    });
+
+    loadSampleInvoice().catch(() => {});
+  </script>
+</body>
+</html>

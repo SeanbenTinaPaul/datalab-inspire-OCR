@@ -1,0 +1,22 @@
+# Virtual environments
+.venv/
+venv/
+
+# Python caches & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+build/
+dist/
+
+# Tool caches
+.pytest_cache/
+.cache/
+.mypy_cache/
+.ruff_cache/
+
+# Runtime data & secrets
+data/
+.env
+.env.*
