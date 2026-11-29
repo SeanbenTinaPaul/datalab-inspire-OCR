@@ -1,8 +1,8 @@
 # Finalized 2-Phase Dual-GPU OCR -> Triage -> Hybrid-RAG Repair Pipeline Configuration
 # Canonical Reference: docs/GROUND_TRUTH_ARCHITECTURE.md
-# Status: Locked declarative spec for Desktop Workstation Rig 2 (2026-11-25)
+# Status: Locked declarative spec for Desktop Workstation Rig 2 (2026-11-29)
 
-version: "2026-11-25"
+version: "2026-11-29"
 
 target_host:
   name: "Desktop Workstation Rig 2"
@@ -39,7 +39,8 @@ phase1:
   pdf_render:
     engine: "pypdfium2" # 0 VRAM, rendered once per page on CPU
     default_dpi: 240
-    typhoon_max_long_side_px: 1800 # Exact LANCZOS max dimension for Typhoon OCR 1.5 2B
+    typhoon_v2_min_long_side_px: 1600 # Enlarge pages with long side < 1600 px for Typhoon OCR V2 2B
+    typhoon_v2_max_pixels: 16777216 # Allow up to 16.7 MP for small table text accuracy
 
   model1_primary_ocr:
     model_id: "datalab-to/chandra-ocr-2"
@@ -54,35 +55,37 @@ phase1:
     active_slot: "primary"
     input_mode: "rendered_page_image_only"
     primary:
-      model_id: "typhoon-ai/typhoon-ocr1.5-2b"
+      model_id: "typhoon-ai/typhoon-ocr2-2b"
+      gguf_repo_id: "typhoon-ai/typhoon-ocr2-2b-GGUF"
       gpu: "gpu1"
-      architecture: "Qwen3VLForConditionalGeneration (Qwen3-VL-2B-Instruct)"
+      architecture: "Qwen3_5ForConditionalGeneration (fine-tune of infly/Infinity-Parser2-Flash)"
       license: "apache-2.0"
-      runtime: "pytorch-rocm-bf16-or-official-ollama"
-      local_path: "D:/AI/model_from_hf/typhoon-ai-typhoon-ocr1.5-2b-safetensors"
-      avoid_generic_gguf: true # Vendor warns llama.cpp/LM Studio GGUFs lose accuracy vs BF16/official Ollama
-      dtype: "bfloat16"
-      max_image_dim_px: 1800
-      resampling: "LANCZOS"
-      fixed_prompt_only: true
+      runtime: "llama-server-rocm-gfx1200-or-vllm"
+      base_url: "http://127.0.0.1:8082/v1"
+      local_safetensors_staging_e: "E:/Download_hub/hf_cache/hub/typhoon-ai-typhoon-ocr2-2b-safetensors"
+      local_gguf_staging_e: "E:/Download_hub/hf_cache/hub/models--typhoon-ai--typhoon-ocr2-2b-GGUF/snapshots/4429494b1b49fb60a9a7cbb6a5042d2e92193b44/typhoon-ocr2-2b-f16.gguf"
+      local_mmproj_staging_e: "E:/Download_hub/hf_cache/hub/models--typhoon-ai--typhoon-ocr2-2b-GGUF/snapshots/4429494b1b49fb60a9a7cbb6a5042d2e92193b44/mmproj-typhoon-ocr2-2b-f16.gguf"
+      rig2_target_dir: "D:/AI/model_from_hf/typhoon-ai-typhoon-ocr2-2b-GGUF"
+      image_min_long_side_px: 1600
+      image_max_tokens: 16384
+      ctx_size: 40960
+      max_tokens: 16384
+      reasoning: "off"
+      optional_vllm_eagle3_draft: "typhoon-ai/typhoon-ocr2-2b-eagle3"
+      loop_guard_enabled: true
       prompt: |
-        Extract all text from the image.
-        Instructions:
-        - Only return the clean Markdown.
-        - Do not include any explanation or extra text.
-        - You must include all information on the page.
-
-        Formatting Rules:
-        - Tables: Render tables using <table>...</table> in clean HTML format.
-        - Equations: Render equations using LaTeX syntax with inline ($...$) and block ($$...$$).
-        - Images/Charts/Diagrams: Wrap any clearly defined visual areas (e.g. charts, diagrams, pictures) in:
-
-        <figure>
-        Describe the image's main elements (people, objects, text), note any contextual clues (place, event, culture), mention visible text and its meaning, provide deeper analysis when relevant (especially for financial charts, graphs, or documents), comment on style or architecture if relevant, then give a concise overall summary. Describe in Thai.
-        </figure>
-
-        - Page Numbers: Wrap page numbers in <page_number>...</page_number> (e.g., <page_number>14</page_number>).
-        - Checkboxes: Use ☐ for unchecked and ☑ for checked boxes.
+        - Extract layout information from the provided PDF image.
+        - For each layout element, output its bbox, category, and the text content within the bbox.
+        - Bbox format: [x1, y1, x2, y2].
+        - Allowed layout categories: ['header', 'title', 'text', 'figure', 'table', 'formula', 'figure_caption', 'table_caption', 'formula_caption', 'figure_footnote', 'table_footnote', 'page_footnote', 'footer'].
+        - Text extraction and formatting:
+          1) For 'figure', the text field must be an empty string.
+          2) For 'formula', format text as LaTeX.
+          3) For 'table', format text as HTML.
+          4) For all other categories (e.g., text, title), format text as Markdown.
+        - The output text must be exactly the original text from the image, with no translation or rewriting.
+        - Sort all layout elements in human reading order.
+        - Final output must be a single JSON object.
     secondary:
       model_id: "PorsukR/P220-ThaiOCR-9B-GGUF"
       gpu: "gpu1"
@@ -98,6 +101,19 @@ phase1:
       chat_template_kwargs:
         enable_thinking: false # Critical: trained/evaluated with thinking OFF
       prompt_th: "อ่านข้อความทั้งหมดในภาพนี้แบบครบถ้วนและตรงตามต้นฉบับ รวมถึงตัวเลข ตาราง หัวข้อ และเนื้อหาทุกส่วน ห้ามสรุป ห้ามข้ามส่วนใด ห้ามเพิ่มคำอธิบาย"
+    fallback_handwriting_heavy:
+      model_id: "typhoon-ai/typhoon-ocr1.5-2b"
+      gpu: "gpu1"
+      role_note: "Reserved handwriting-heavy fallback (94.5 OpenThai Thai handwriting accuracy; Qwen3-VL non-Qwen3.5 base)"
+      architecture: "Qwen3VLForConditionalGeneration (Qwen3-VL-2B-Instruct)"
+      license: "apache-2.0"
+      runtime: "pytorch-rocm-bf16-or-official-ollama"
+      local_path: "D:/AI/model_from_hf/typhoon-ai-typhoon-ocr1.5-2b-safetensors"
+      avoid_generic_gguf: true
+      dtype: "bfloat16"
+      max_image_dim_px: 1800
+      resampling: "LANCZOS"
+      fixed_prompt_only: true
 
   cpu_triage:
     alignment_mode: "plain_text_substring_diff"
@@ -138,7 +154,7 @@ phase2:
     enabled: true
     gpu: "gpu1"
     base_url: "http://127.0.0.1:8082/v1"
-    preferred_verifier: "secondary_p220_vqa_or_primary_typhoon_diff"
+    preferred_verifier: "primary_typhoon_v2_vqa_or_secondary_p220_vqa"
     escalate_flag: "requires_human_review"
 
 rejected_candidates:

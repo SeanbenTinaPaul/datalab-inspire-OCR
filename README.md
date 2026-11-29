@@ -51,7 +51,7 @@ Locked production target for Desktop Workstation Rig 2 (`D:` drive, prioritizing
 
 - **Phase 1 (100-Page Streaming Overlap):**
   - **GPU 0 (`RTX 2080 Ti 22 GB`, CUDA, HF-Local):** `datalab-to/chandra-ocr-2` (sole layout/bbox authority).
-  - **GPU 1 (`RX 9060 XT 16 GB`, ROCm):** Blind image-only Model 2 — **Primary:** `typhoon-ai/typhoon-ocr1.5-2b` (`1800px` LANCZOS resize, fixed prompt, native BF16/official Ollama) | **Secondary:** `PorsukR/P220-ThaiOCR-9B-GGUF` (`Q8_0` + `mmproj-F16`, `enable_thinking: false`).
+  - **GPU 1 (`RX 9060 XT 16 GB`, ROCm):** Blind image-only Model 2 — **Primary:** `typhoon-ai/typhoon-ocr2-2b` (`upscale < 1,600 px`, `--reasoning off`, official `f16`/`Q8_0` GGUF or BF16 vLLM) | **Secondary:** `PorsukR/P220-ThaiOCR-9B-GGUF` (`Q8_0` + `mmproj-F16`, `enable_thinking: false`).
   - **CPU (`i7-12700`, 0 VRAM):** Plain-text substring diff (`ITEMS_MISSING` + disagreements), CAS `mod 10` check-digit validation, table arithmetic check, and `rag_correction_plug` fuzzy anomaly flagging → `data/phase1_audit_ledger.jsonl`.
 - **Phase 2 (Selective Multimodal + Hybrid-RAG Repair & Closed-Loop Re-Verification):**
   - Terminate Phase-1 `Chandra-OCR-2` process to reclaim 100% of GPU 0 VRAM.

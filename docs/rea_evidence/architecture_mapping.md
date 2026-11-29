@@ -45,7 +45,7 @@ From [`pipeline_pl_YiNs8T5rQaJ-.json`](./pipeline_pl_YiNs8T5rQaJ-.json):
 
 ## 5. Rig 2 Local Execution & Ground-Truth Handoff
 
-Sections 1–4 above document the reverse-engineered Datalab.to reference pipeline contract (`pl_YiNs8T5rQaJ-`). For the finalized local Rig 2 dual-GPU execution topology (`Chandra-OCR-2`, blind `Typhoon OCR 1.5 2B` / `P220-ThaiOCR-9B`, `rag_correction_plug`, and Phase-2 A/B repair + closed-loop re-verification), see:
+Sections 1–4 above document the reverse-engineered Datalab.to reference pipeline contract (`pl_YiNs8T5rQaJ-`). For the finalized local Rig 2 dual-GPU execution topology (`Chandra-OCR-2`, blind `Typhoon OCR V2 2B` / `P220-ThaiOCR-9B`, `rag_correction_plug`, and Phase-2 A/B repair + closed-loop re-verification), see:
 
 - [GROUND_TRUTH_ARCHITECTURE.md](../GROUND_TRUTH_ARCHITECTURE.md)
 - [dual_gpu_pipeline.yaml](../../config/dual_gpu_pipeline.yaml)

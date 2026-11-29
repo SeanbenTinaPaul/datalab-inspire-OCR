@@ -1,6 +1,6 @@
 # Ground-Truth Architecture & Agent Handoff Specification (Rig 2)
 
-> **Status:** Locked Architecture Specification (2026-11-25)
+> **Status:** Locked Architecture Specification (2026-11-29)
 > **Scope:** Planning and declarative configuration ground truth for resuming implementation without context loss. Do **not** modify `src/datalab_ocr/` or `src/rag_correction_plug/` unless a future task explicitly targets those packages.
 
 ---
@@ -20,7 +20,7 @@
 | :--- | :--- | :--- | :--- |
 | **CPU & RAM** | Intel Core i7-12700 (8 P-cores + 4 E-cores / 20 threads), 32 GB RAM | **0-VRAM** `rag_correction_plug` (`BAAI/bge-m3` + `BAAI/bge-reranker-v2-m3` ONNX, `intra_op_num_threads=12`, LanceDB, SQLite FTS5 trigram + DuckDB + RapidFuzz), `pypdfium2` page rendering, plain-text alignment diff, deterministic validators | Keep CPU ONNX workloads free of CPU MoE offload contention during active retrieval. |
 | **GPU 0** | NVIDIA RTX 2080 Ti 22 GB Mod (Turing `sm_75`, CUDA 12.6, 616 GB/s) | **Phase 1:** `Chandra-OCR-2` (HF Local, sole layout authority)<br>**Phase 2:** Multimodal + Hybrid-RAG System-2 repair A/B test (`127.0.0.1:8080/v1`) | **Turing `sm_75` rule:** FP16 tensor cores only (no native BF16 tensor cores). Always use `mmproj-F16.gguf` (never `BF16` `mmproj` or `-ctk bf16`). Benchmark `float16`+`sdpa` vs `bfloat16` when serving HF `Chandra-OCR-2`. |
-| **GPU 1** | AMD Radeon RX 9060 XT 16 GB (RDNA 4 `gfx1200`, ~15.4 GiB usable VRAM, native BF16, 320 GB/s) | **Phase 1:** Blind Model 2 (`Typhoon OCR 1.5 2B` primary / `P220-ThaiOCR-9B` secondary)<br>**Phase 2:** Closed-loop re-verification (`127.0.0.1:8082/v1`) | **Display rule:** Monitor MUST stay plugged into i7-12700 iGPU (UHD 770) or RTX 2080 Ti — **never** RX 9060 XT (avoids ~0.6–1.0 GiB VRAM loss and ~50% throughput drop).<br>**Isolation:** Keep AMD ROCm cleanly isolated from NVIDIA CUDA on Windows 11 (`D:\tools\llama-rocm-gfx1200\` from `lemonade-sdk/llamacpp-rocm` for GGUF; isolated Python venv with official Windows PyTorch ROCm wheels for BF16 safetensors). |
+| **GPU 1** | AMD Radeon RX 9060 XT 16 GB (RDNA 4 `gfx1200`, ~15.4 GiB usable VRAM, native BF16, 320 GB/s) | **Phase 1:** Blind Model 2 (`Typhoon OCR V2 2B` primary via official lossless `f16`/`Q8_0` GGUF or BF16 vLLM / `P220-ThaiOCR-9B` secondary)<br>**Phase 2:** Closed-loop re-verification (`127.0.0.1:8082/v1`) | **Display rule:** Monitor MUST stay plugged into i7-12700 iGPU (UHD 770) or RTX 2080 Ti — **never** RX 9060 XT (avoids ~0.6–1.0 GiB VRAM loss and ~50% throughput drop).<br>**Isolation:** Keep AMD ROCm cleanly isolated from NVIDIA CUDA on Windows 11 (`D:\tools\llama-rocm-gfx1200\` from `lemonade-sdk/llamacpp-rocm` for GGUF; isolated Python venv with official Windows PyTorch ROCm wheels for BF16 safetensors). |
 
 - **Storage Discipline:** Never install heavy models, Python venvs, or caches on `C:`. Use `D:` on Rig 2 (`D:\AI\model_from_hf\`, `D:\Download_hub\`, `D:\tools\`).
 
@@ -35,11 +35,11 @@ PHASE 1 (100-Page Streaming Overlap — Blind Dual-OCR + Deterministic Triage)
 │ -> high-res PNG per page                    │     │ Model 1: Chandra-OCR-2 (Sole Layout Authority)│
 └──────────────────────┬──────────────────────┘     └──────────────────────┬────────────────────────┘
                        │ (blind image-only;                                │ blocks + bboxes + HTML
-                       │  resize long side=1800px                          │
-                       ▼  for Typhoon 1.5)                                 ▼
+                       │  upscale <1600px, up to 16.7MP                    │
+                       ▼  for Typhoon V2 2B)                               ▼
 ┌─────────────────────────────────────────────┐     ┌───────────────────────────────────────────────┐
 │ GPU 1: RX 9060 XT 16 GB (ROCm, Isolated)    │────►│ CPU Alignment & Deterministic Triage (0 VRAM) │
-│ Model 2 Primary: Typhoon OCR 1.5 2B (BF16)  │     │ - Ignore Model 2 bboxes (zero bbox conflict)  │
+│ Model 2 Primary: Typhoon OCR V2 2B (f16/Q8) │     │ - Ignore Model 2 bboxes (zero bbox conflict)  │
 │ Model 2 Secondary: P220-ThaiOCR-9B (Q8+F16) │     │ - Strip formatting & substring-align to M1    │
 └─────────────────────────────────────────────┘     │ - Flag ITEMS_MISSING + diff disagreements     │
                                                     │ - CAS mod-10 + Table math + RAG anomaly (55-98)│
@@ -71,41 +71,43 @@ PHASE 2 (Selective Hybrid-RAG Correction [N=3 Tie-Breaker] + A/B Benchmark + Clo
    - **Responsibility:** Owns 100% of block IDs (`/page/{idx}/{BlockType}/{b_idx}`), polygons, bboxes, reading order, and HTML table structure.
    - **Reason Model 2 Does Not Emit Competing Bboxes:** Reconciling two independent bbox trees causes segmentation noise (e.g., splitting one `colspan` table differently). Keeping Chandra as sole layout authority eliminates bbox conflicts completely.
 
-2. **GPU 1 — Model 2 Primary (Blind Image-Only): `typhoon-ai/typhoon-ocr1.5-2b`**
-   - **Local Path:** `D:\AI\model_from_hf\typhoon-ai-typhoon-ocr1.5-2b-safetensors` (2.13B, `Qwen3VLForConditionalGeneration` / `Qwen/Qwen3-VL-2B-Instruct`, Apache-2.0, ~4.27 GB BF16).
-   - **Selection Rationale:**
-     - **Architecture diversity vs Model 1:** Built on `Qwen3-VL-2B-Instruct` (`qwen3_vl`), different from Chandra-OCR-2's `Qwen3.5` base, reducing correlated false negatives.
-     - **Top Thai handwriting accuracy:** **94.5** character accuracy (`100 × (1 − CER)`) on OpenThai handwriting benchmark; **87.5** 12-set printed Thai average; **97.2** on Thai Budget documents.
-     - **Hardware fit:** ~4.27 GB BF16 fits effortlessly inside RX 9060 XT's ~15.4 GiB usable VRAM with huge KV-cache headroom.
-   - **Mandatory Serving Invariants (Official Model Card):**
-     1. **Fixed Image Sizing:** Resize with `Image.Resampling.LANCZOS` so long side = **`1800 px`** when width or height > 300 px (trained at fixed 1800 px dimension).
-     2. **Native BF16 Preferred Over Generic GGUF:** Vendor explicitly warns generic `llama.cpp` / LM Studio GGUFs may suffer accuracy degradation. Serve the native BF16 safetensors in an isolated Windows PyTorch ROCm venv (`AutoModelForImageTextToText`, `bfloat16` native on `gfx1200`) or use the official Ollama `scb10x` build on AMD ROCm.
-     3. **Exact Single Prompt Only** (vendor warns other prompts fail):
+2. **GPU 1 — Model 2 Primary (Blind Image-Only): `typhoon-ai/typhoon-ocr2-2b`**
+   - **Paths:**
+     - Local Rig 1 Staging (already downloaded):
+       - Safetensors (BF16, 4.22 GB): `E:\Download_hub\hf_cache\hub\typhoon-ai-typhoon-ocr2-2b-safetensors`
+       - Official GGUF (`f16` 3.60 GB + `mmproj-typhoon-ocr2-2b-f16.gguf` 637 MB): `E:\Download_hub\hf_cache\hub\models--typhoon-ai--typhoon-ocr2-2b-GGUF\snapshots\4429494b1b49fb60a9a7cbb6a5042d2e92193b44\`
+     - Target Rig 2 (`D:`) Mirror / Colab Drive: `D:\AI\model_from_hf\typhoon-ai-typhoon-ocr2-2b-safetensors` and `D:\AI\model_from_hf\models--typhoon-ai--typhoon-ocr2-2b-GGUF\snapshots\4429494b1b49fb60a9a7cbb6a5042d2e92193b44\`
+   - **Architecture & Benchmarks (verified 2026, `arXiv:2611.27494v2`, `openthai.ai`, `typhoon-ocr2-2b-GGUF`):**
+     - `Qwen3_5ForConditionalGeneration` (`qwen3_5`, 2B, fine-tune of `infly/Infinity-Parser2-Flash` via SFT + GRPO, Apache-2.0).
+     - **Gains over 1.5:** Printed Thai 12-set avg **89.6** (`97.3` Budget, `96.2` Court, `94.6` Royal Gazette), `MDPBench` **79.8** overall / **81.3** Thai / **79.7** photo, `olmOCR-bench` **84.7**, `OmniDocBench v1.6` **90.97**, `SEA-DocBench NED` **0.1153** (Thai NED **0.1059**), `ThaiOCRBench` **59.9** (**62.9** w/ 1,600 px upscale), and lossless official `llama.cpp` GGUF (`f16` & `Q8_0` = **79.5** vs **79.8** BF16).
+     - **Recorded Trade-offs:** Shares `Qwen3.5` architecture family with `Chandra-OCR-2` (so CPU deterministic validators — CAS `mod 10`, table math, RAG fuzzy anomaly — remain mandatory to catch correlated errors) and scores **76.7** on OpenThai pure Thai handwriting (vs `1.5`'s `94.5`). Retain `typhoon-ocr1.5-2b` as reserved fallback for handwriting-heavy pages.
+   - **Mandatory Serving Invariants:**
+     1. **Image Sizing:** Enlarge images whose long side < `1,600 px` to `1,600 px`; allow up to `16.7 MP` (`--image-max-tokens 16384` on `llama-server`, `max_pixels: 16777216` on `vLLM >= 0.30.0`).
+     2. **`llama-server` Flags:** `--jinja --reasoning off -c 40960 --image-max-tokens 16384 -ngl 999` (on `vLLM`: `--default-chat-template-kwargs '{"enable_thinking": false}'`).
+     3. **Fixed Full-Page Parsing Prompt (verbatim from official card):**
         ```text
-        Extract all text from the image.
-        Instructions:
-        - Only return the clean Markdown.
-        - Do not include any explanation or extra text.
-        - You must include all information on the page.
-
-        Formatting Rules:
-        - Tables: Render tables using <table>...</table> in clean HTML format.
-        - Equations: Render equations using LaTeX syntax with inline ($...$) and block ($$...$$).
-        - Images/Charts/Diagrams: Wrap any clearly defined visual areas (e.g. charts, diagrams, pictures) in:
-
-        <figure>
-        Describe the image's main elements (people, objects, text), note any contextual clues (place, event, culture), mention visible text and its meaning, provide deeper analysis when relevant (especially for financial charts, graphs, or documents), comment on style or architecture if relevant, then give a concise overall summary. Describe in Thai.
-        </figure>
-
-        - Page Numbers: Wrap page numbers in <page_number>...</page_number> (e.g., <page_number>14</page_number>).
-        - Checkboxes: Use ☐ for unchecked and ☑ for checked boxes.
+        - Extract layout information from the provided PDF image.
+        - For each layout element, output its bbox, category, and the text content within the bbox.
+        - Bbox format: [x1, y1, x2, y2].
+        - Allowed layout categories: ['header', 'title', 'text', 'figure', 'table', 'formula', 'figure_caption', 'table_caption', 'formula_caption', 'figure_footnote', 'table_footnote', 'page_footnote', 'footer'].
+        - Text extraction and formatting:
+          1) For 'figure', the text field must be an empty string.
+          2) For 'formula', format text as LaTeX.
+          3) For 'table', format text as HTML.
+          4) For all other categories (e.g., text, title), format text as Markdown.
+        - The output text must be exactly the original text from the image, with no translation or rewriting.
+        - Sort all layout elements in human reading order.
+        - Final output must be a single JSON object.
         ```
+        *(Note: Even though V2 outputs JSON layout boxes, CPU triage ignores V2 bboxes and strips output to plain text for alignment diff against Chandra-OCR-2 so Chandra remains sole layout authority.)*
+     4. **Loop Guard:** Real-world testing still shows repetition loops on ~5.8% of dense Thai receipts (`productize.life`, Nov 2026); enforce `max_tokens=16384`, request timeout, and partial JSON recovery (`parse_elements`).
+     5. **Optional vLLM Speedup (Colab/CUDA only):** `typhoon-ai/typhoon-ocr2-2b-eagle3` draft head (`vLLM >= 0.33.0`, 1.9–2.6× speedup; not supported in `llama.cpp`/Transformers).
 
 3. **GPU 1 — Model 2 Secondary (Dense Printed Table Second-Opinion & Phase-2 VQA Verifier): `PorsukR/P220-ThaiOCR-9B-GGUF`**
    - **Local Path:** `D:\AI\model_from_hf\5-11-69\models--PorsukR--P220-ThaiOCR-9B-GGUF\snapshots\42f352420ff4aee11761436eb17d7470f71f0671\P220-ThaiOCR-9B-Q8_0.gguf` (9.11 GiB, `Qwen3.5-9B` base, Apache-2.0).
    - **Selection Rationale & Secondary Placement:**
      - **#1 open model on `ThaiOCRBench` (`0.674` across all 13 tasks)**; printed Thai CER **1.34%** (`Q8_0`) / **1.29%** (`Q4_K_M`), handwriting CER **25.14%** (`Q8_0`) / **24.81%** (`Q4_K_M`).
-     - Ranked **secondary** (not primary) in Phase 1 because it shares Chandra-OCR-2's `Qwen3.5` lineage (higher correlated-error risk), is heavier/slower (~10.5 GiB w/ `mmproj-F16`), and has ~25% CER on handwriting vs Typhoon 1.5's 94.5 char accuracy. Ideal as secondary printed-table cross-check and Phase-2 closed-loop VQA verifier (`llama-server` on `127.0.0.1:8082`).
+     - Ranked **secondary** (not primary) in Phase 1 because it shares Chandra-OCR-2's `Qwen3.5` lineage and is heavier/slower (~10.5 GiB w/ `mmproj-F16`) than Typhoon OCR V2 2B. Ideal as secondary printed-table cross-check and Phase-2 closed-loop VQA verifier (`llama-server` on `127.0.0.1:8082`).
    - **Action Required Before Live Multimodal Use:** Pull missing **`mmproj-P220-ThaiOCR-9B-F16.gguf`** (~0.86 GiB) from `PorsukR/P220-ThaiOCR-9B-GGUF` into the snapshot folder above.
    - **Mandatory Serving Flags (`llama-server` ROCm `gfx1200`):**
      - Pass `--image-min-tokens 64`
@@ -135,7 +137,7 @@ Because $N=2$ neural OCRs alone cannot vote (a disagreement is a 1–1 tie, and 
    - **Candidate B (Challenger):** `D:\AI\model_from_hf\16-11-69\models--unsloth--Qwen3.6-35B-A3B-GGUF\snapshots\a483e9e6cbd595906af30beda3187c2663a1118c\Qwen3.6-35B-A3B-UD-IQ4_XS.gguf` (**16.51 GiB**) + `mmproj-F16.gguf` (**0.84 GiB**) = **17.35 GiB** (201 languages, strong HTML table parsing; 100% GPU-resident on 22 GB card).
    - *(KV Cache Rule on RTX 2080 Ti `sm_75`: use `F16` `mmproj` and `-ctk q8_0 -ctv q8_0`, never `bf16`.)*
 4. **GPU 1 (`RX 9060 XT 16 GB`, ROCm, `127.0.0.1:8082/v1`) — Closed-Loop Re-Verification:**
-   - Every repaired block is sent back with its cropped image + RAG rules for independent confirmation: commit `PASS` if verified, otherwise force `requires_human_review=True`.
+   - Every repaired block is sent back with its cropped image + RAG rules for independent confirmation (`Typhoon OCR V2 2B` natively supports Thai VQA at `ThaiOCRBench` **59.9–62.9** alongside `P220-ThaiOCR-9B` at **0.674**): commit `PASS` if verified, otherwise force `requires_human_review=True`.
 
 ---
 
@@ -151,13 +153,14 @@ Because $N=2$ neural OCRs alone cannot vote (a disagreement is a 1–1 tie, and 
 
 ---
 
-## 5. Verified Local Model Inventory (`D:\AI\model_from_hf` & `D:\Download_hub`)
+## 5. Verified Local Model Inventory (`D:\AI\model_from_hf` & `D:\Download_hub` / `E:` Staging)
 
-| Model / Component | Exact Local Path on Rig 2 (`D:`) | Size | Pipeline Assignment & Status |
+| Model / Component | Exact Local Path | Size | Pipeline Assignment & Status |
 | :--- | :--- | :---: | :--- |
 | **Chandra OCR 2** | `D:\AI\model_from_hf\5-11-69\datalab-to-chandra-ocr-2-safetensors` | 9.88 GiB | **Phase-1 Model 1** (GPU 0, CUDA HF-Local) — **READY** |
-| **Typhoon OCR 1.5 2B** | `D:\AI\model_from_hf\typhoon-ai-typhoon-ocr1.5-2b-safetensors` | ~4.27 GB | **Phase-1 Model 2 Primary** (GPU 1, ROCm BF16) — **READY** |
+| **Typhoon OCR V2 2B** | Staging `E:\`: `E:\Download_hub\hf_cache\hub\typhoon-ai-typhoon-ocr2-2b-safetensors` (4.22 GB) & `E:\Download_hub\hf_cache\hub\models--typhoon-ai--typhoon-ocr2-2b-GGUF\snapshots\4429494b1b49fb60a9a7cbb6a5042d2e92193b44\` (`f16` 3.60 GB + `mmproj-f16` 637 MB) | ~4.24 GB | **Phase-1 Model 2 Primary / Phase-2 Re-Verify** (GPU 1, ROCm `llama-server` or Colab vLLM) — **STAGED ON `E:` (MIRROR TO `D:` / COLAB DRIVE)** |
 | **P220-ThaiOCR-9B (Q8_0)** | `D:\AI\model_from_hf\5-11-69\models--PorsukR--P220-ThaiOCR-9B-GGUF\snapshots\42f352420ff4aee11761436eb17d7470f71f0671\P220-ThaiOCR-9B-Q8_0.gguf` | 9.11 GiB | **Phase-1 Model 2 Secondary / Phase-2 Re-Verify** (GPU 1) — **MISSING `mmproj-P220-ThaiOCR-9B-F16.gguf` (~0.86 GiB)** |
+| **Typhoon OCR 1.5 2B** | `D:\AI\model_from_hf\typhoon-ai-typhoon-ocr1.5-2b-safetensors` | ~4.27 GB | **Reserved Pure-Handwriting Fallback** (`94.5` OpenThai handwriting, `Qwen3-VL` non-Qwen3.5 base; fixed `1800 px` & fixed prompt) — **READY** |
 | **Gemma 4 26B-A4B QAT** | `D:\AI\model_from_hf\16-11-69\models--unsloth--gemma-4-26B-A4B-it-qat-GGUF\snapshots\7b92b5b28818151e8669af2e45e88d6086f490dd\gemma-4-26B-A4B-it-qat-UD-Q4_K_XL.gguf` + `mmproj-F16.gguf` | 13.27 + 1.11 GiB | **Phase-2 A/B Candidate A** (GPU 0, 14.38 GiB) — **READY** *(do not enable MTP weights on QAT 16 GB setups)* |
 | **Qwen3.6 35B-A3B IQ4_XS** | `D:\AI\model_from_hf\16-11-69\models--unsloth--Qwen3.6-35B-A3B-GGUF\snapshots\a483e9e6cbd595906af30beda3187c2663a1118c\Qwen3.6-35B-A3B-UD-IQ4_XS.gguf` + `mmproj-F16.gguf` | 16.51 + 0.84 GiB | **Phase-2 A/B Candidate B** (GPU 0, 17.35 GiB) — **READY** |
 | **OCR Error Detection** | `D:\AI\model_from_hf\5-11-69\datalab-to-ocr_error_detection` | 0.26 GiB | **Optional Phase-1 CPU Signal** (DistilBERT) — **READY** |
@@ -172,19 +175,19 @@ Because $N=2$ neural OCRs alone cannot vote (a disagreement is a 1–1 tie, and 
 
 ### Verified Working Today
 - **`src/datalab_ocr/`**: Untouched reference/base engine (**13/13** tests pass).
-- **`src/rag_correction_plug/`**: Complete 0-VRAM offline Hybrid RAG & Chemical Entity Grounding plugin (**10/10** dedicated tests pass; **23/23** total suite passes), with `pypdfium2` `ScannedPDFNeedsOCRError` detection, multi-row Excel `<thead>` + banner hoisting, Unicode subscript normalization, DLD Thai chemistry dictionary (`config/custom_chem_thai_words.txt`), and 40 web-verified chemical glossary records (`retriever/chem_lookup.py`).
+- **`src/rag_correction_plug/`**: Complete 0-VRAM offline Hybrid RAG & Chemical Entity Grounding plugin (**10/10** dedicated tests pass; **30/30** full suite passes including `chem_rag_builder`), with `pypdfium2` `ScannedPDFNeedsOCRError` detection, multi-row Excel `<thead>` + banner hoisting, Unicode subscript normalization, DLD Thai chemistry dictionary (`config/custom_chem_thai_words.txt`), and 40 web-verified chemical glossary records (`retriever/chem_lookup.py`).
 - **Declarative Configs Created:** [config/dual_gpu_pipeline.yaml](../config/dual_gpu_pipeline.yaml) and [config/rag_settings.yaml](../config/rag_settings.yaml).
 
 ### Numbered Next Steps for Future Agent / Session
-1. **Pull Missing Asset:** Download `mmproj-P220-ThaiOCR-9B-F16.gguf` from `PorsukR/P220-ThaiOCR-9B-GGUF` into `D:\AI\model_from_hf\5-11-69\models--PorsukR--P220-ThaiOCR-9B-GGUF\snapshots\42f352420ff4aee11761436eb17d7470f71f0671\`.
+1. **Mirror & Pull Assets:** Mirror `typhoon-ocr2-2b` (`safetensors` / `GGUF` + `mmproj-typhoon-ocr2-2b-f16.gguf`) from `E:\Download_hub\hf_cache\hub\` to Rig 2 `D:\AI\model_from_hf\` and Colab Google Drive; download missing `mmproj-P220-ThaiOCR-9B-F16.gguf` from `PorsukR/P220-ThaiOCR-9B-GGUF` into `D:\AI\model_from_hf\5-11-69\models--PorsukR--P220-ThaiOCR-9B-GGUF\snapshots\42f352420ff4aee11761436eb17d7470f71f0671\`.
 2. **Export CPU ONNX Models on Rig 2:** Run `scripts/export_onnx_models.py` for `BAAI/bge-m3` and `BAAI/bge-reranker-v2-m3`, then set `require_onnx_models: true` in `config/rag_settings.yaml`.
 3. **Implement Dual-GPU 2-Phase Orchestrator** *(in a new package/module; do NOT modify `src/datalab_ocr/` unless instructed)*:
    - Reads `config/dual_gpu_pipeline.yaml` and `config/rag_settings.yaml`.
-   - Phase-1 async queue: GPU 0 `Chandra-OCR-2` + GPU 1 blind `Typhoon OCR 1.5 2B` (1800 px LANCZOS resize + fixed prompt) with toggle to Secondary `P220-ThaiOCR-9B`.
+   - Phase-1 async queue: GPU 0 `Chandra-OCR-2` + GPU 1 blind `Typhoon OCR V2 2B` (upscale `< 1,600 px`, `--reasoning off --image-max-tokens 16384 -c 40960`, loop guard) with toggle to Secondary `P220-ThaiOCR-9B` and reserved pure-handwriting fallback `Typhoon OCR 1.5 2B`.
    - CPU triage: plain-text alignment diff + `ITEMS_MISSING` + CAS `mod 10` check + table arithmetic check + `rag_correction_plug` fuzzy anomaly (`55%–98%`) → writes `data/phase1_audit_ledger.jsonl`.
    - Clean GPU-0 OS process termination (`terminate()` + `wait()`).
    - Phase-2 selective repair runner on flagged blocks: block image crop (+12 px pad) + `rag_correction_plug.build_grounded_correction_request()` → RTX 2080 Ti `llama-server` (`127.0.0.1:8080/v1`, A/B between Gemma 4 26B-A4B QAT & Qwen3.6 35B-A3B IQ4_XS) → GPU 1 closed-loop re-verification (`127.0.0.1:8082/v1`) → commit `PASS` or `requires_human_review=True`.
-4. **Empirical Validation Gate:** Run an A/B benchmark on real DLD scanned PDFs (`a07-1.pdf`, `C010.pdf`) and inspect false-negative rate before running 100-page unattended batches.
+4. **Empirical Validation Gate:** Run an A/B benchmark on real DLD scanned PDFs (`a07-1.pdf`, `C010.pdf`) — comparing `typhoon-ocr2-2b` vs `typhoon-ocr1.5-2b` handwriting recall in Colab — and inspect false-negative rate before running 100-page unattended batches.
 
 ### Repo Pitfalls
 - **Never edit `src/datalab_ocr/`** unless explicitly requested.
