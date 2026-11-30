@@ -168,3 +168,79 @@ rejected_candidates:
     reason: "Thai handwriting character accuracy only 39.4 (~60.6% CER); admits complex table/formula limits; HF pins transformers==4.51.0 + flash_attention_2."
   - model_id: "datalab-to/surya-ocr-2.5"
     reason: "Same Datalab/Qwen3.5 lineage as Chandra-OCR-2; Thai regressed 66.5% -> 60.4%; weak handwriting & fine print."
+
+output_format:
+  template_source: "unnoise-procureflow/OCR_node (OCR output format only; models strictly locked to datalab-inspire-OCR Rig 2 stack)"
+  output_dir: "data/output"
+  crops_dir: "data/output/crops"
+  artifacts:
+    markdown: "{doc_stem}.md"
+    html: "{doc_stem}.html"
+    with_crops_markdown: "{doc_stem}_with_crops.md"
+    json: "{doc_stem}.json"
+    visual_crop_pattern: "crops/{doc_stem}_p{page:02d}_{caption_slug}.png"
+    visual_crop_fallback_pattern: "crops/{doc_stem}_p{page:02d}_crop{idx:02d}_{label}.png"
+    flagged_crop_pattern: "crops/{doc_stem}_p{page:02d}_flag{idx:02d}_{preprocess_mode}.png"
+  markdown_html_rules:
+    page_marker: "<!-- page {page_num} -->"
+    markdown_page_separator: "\n\n---\n\n"
+    bbox_scale: 1000
+    keep_tables_as_html_in_markdown: true
+    keep_header_footer: false
+    omit_blank_pages: true
+    sanitize_latex_mug: true # \mug -> µg in prose, \mu\text{g} in equations
+    incremental_phase1_write: true
+    apply_phase2_repairs_to_final_outputs: true
+  visual_cropping:
+    enabled: true
+    embed_format: "html" # <figure><img .../><figcaption><b>...</b></figcaption></figure>
+    side_by_side_grid: true
+    side_by_side_y_tolerance_norm: 65
+    visual_pad_px: 6
+    figure_auto_expand_bottom_ratio: 0.032
+    flagged_crop_pad_px: 12
+    visual_labels:
+      - "Image"
+      - "Figure"
+      - "Chemical-Block"
+      - "Diagram"
+      - "Picture"
+      - "Chart"
+  chandra_layout_labels:
+    - "Caption"
+    - "Footnote"
+    - "Equation-Block"
+    - "List-Group"
+    - "Page-Header"
+    - "Page-Footer"
+    - "Image"
+    - "Section-Header"
+    - "Table"
+    - "Text"
+    - "Complex-Block"
+    - "Code-Block"
+    - "Form"
+    - "Table-Of-Contents"
+    - "Figure"
+    - "Chemical-Block"
+    - "Diagram"
+    - "Bibliography"
+    - "Blank-Page"
+  json_contract:
+    include_page_blocks: true
+    review_status_values:
+      - "AUTO_VERIFIED"
+      - "REQUIRE_HUMAN_REVIEW"
+    top_level_keys:
+      - "source_file"
+      - "doc_name"
+      - "pipeline_profile"
+      - "dpi"
+      - "total_pages_processed"
+      - "phase2_vlm_active"
+      - "elapsed_seconds"
+      - "outputs"
+      - "pages"
+      - "repair_results"
+      - "grounded_blocks"
+      - "review_summary"

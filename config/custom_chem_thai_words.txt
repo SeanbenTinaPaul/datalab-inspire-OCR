@@ -118,3 +118,699 @@ Dimethyl sulfoxide
 Ethyl acetate
 Diethyl ether
 n-Hexane
+
+# Mined DLD Chemical Corpus Terms (Deduplicated)
+1,3-Bis(4-nitrophenyl)urea
+1,3-Bis(4-nitrophenyl)urea-D8
+1-heptanesulfonic acid sodium salt monohydrate
+1-Methylimidazole
+1-Naphthol
+1-Octanol
+100 µS/cm Conductivity Standard
+13C6 - Sulfamethoxazole
+13C6 Niclosamide
+13C6 Rafoxanide
+13C6 Sulfamerazine
+2,2,4-Trimethylpentane
+2,2,4-Trimethylpentane, ACS grade
+2,2,4-Trimethylpentane, AR grade
+2,2,4-Trimethylpentane, HPLC grade
+2,2,4-Trimethylpentane, Pesticide grade
+2,4-Dinitrophenylhydrazine
+2,4-Dinitrophenylhydrazine, AR grade
+2-Bromo-2-nitro-1,3-propanediol
+2-Propanol
+2-Propanol, ACS grade
+2-Propanol, AR grade
+2-โพรพานอล
+2H-Perfluorodecanesulfonic acid (8:2 FTS)
+2H-perfluorohexanesulfonic acid
+2H-perfluorooctanesulfonic acid (6:2 FTS)
+3,3',5,5'-tetramethylbenzidine
+3-Hydroxycarbofuran (Carbofuran-3-hydroxy)
+3-Indolyl acetate
+3-Iodobenzyl bromide
+4-Chloro-3-methylphenol
+5,7-Dichloro-8-hydroxyquinoline
+5-Chloro-8-quinolinol
+5-Hydroxy Thiabendazole
+5-Hydroxymethyl-2-furfural
+6-Propyl-2-thiouracil
+6-Propyl-2-thiouracil, Certified Reference Material
+9-Fluorenylmethyl chloroformate
+Acephate
+Acephate, Certified Reference Material
+Acepromazine - D6 maleate
+Acepromazine maleate
+Acetamiprid
+Acetamiprid, Certified Reference Material
+Acetic acid
+Acetic acid glacial
+Acetic acid, LC/MS grade
+Acetone
+Acetone, ACS grade
+Acetone, AR grade
+Acetone, HPLC grade
+Acetonitrile, ACS grade
+Acetonitrile, Anhydrous
+Acetonitrile, AR grade
+Acetonitrile, HPLC grade
+Acetonitrile, UHPLC grade
+Acrylamide / Bis-acrylamide solution
+Activated charcoal
+Acyclovir
+Aflatoxin B1
+Aflatoxin B2
+Aflatoxin G1
+Aflatoxin G2
+Albendazole-2-aminosulfone
+Albumin from bovine serum
+Aldicarb
+Aldicarb sulfone
+Aldicarb sulfoxide
+Alpha Cypermethrin
+Aluminum ICP
+Aluminum ICP, Reference standard
+Amantadine hydrochloride
+Amikacin
+Amino acids in feed
+Ammonia solution
+Ammonia solution, ACS grade
+Ammonia solution, AR grade
+Ammonium acetate solution
+Ammonium acetate, ACS grade
+Ammonium acetate, AR grade
+Ammonium acetate, HPLC grade
+Ammonium acetate, LC/MS grade
+Ammonium bicarbonate
+Ammonium bicarbonate, ACS grade
+Ammonium bicarbonate, AR grade
+Ammonium formate solution
+Ammonium hydrogen carbonate
+Ammonium Iron (III) sulfate dodecahydrate
+Ammonium persulfate
+Ammonium persulfate, AR grade
+Ammonium thiocyanate
+Ammonium thiocyanate, ACS grade
+Ammonium thiocyanate, AR grade
+Amoxicillin Trihydrate
+Ampicillin trihydrate
+Amprolium hydrochloride
+Aposcopolamine
+Arbidol hydrochloride
+Arbidol sulfone
+Ascorbic acid
+Ascorbic acid, AR grade
+Ascorbic acid, USP grade
+Atropine
+Avermectin B1a
+Azaperol
+Azaperol – D4
+Azaperone
+Azaperone - D4
+Beauvericin
+beta-Cypermethrin
+beta-Cypermethrin, Certified Reference Material
+Boric acid
+Boric acid, ACS grade
+Boric acid, AR grade
+Butylated hydroxyanisole
+Butylated hydroxytoluene
+Caffeine
+Caffeine, Certified Reference Material
+Calcium carbonate
+Calcium chloride dihydrate
+Cannabichromene (CBC)
+Cannabichromenic acid (CBCA)
+Cannabicyclol (CBL)
+Cannabicyclolic acid (CBLA)
+Cannabidiol (CBD)
+Cannabidiolic acid (CBDA)
+Cannabigerol (CBG)
+Cannabigerol (CBG), Reference Standard
+Cannabigerolic acid (CBGA)
+Cannabinol (CBN)
+Cannabinol (CBN), Reference Standard
+Cannabinolic acid (CBNA)
+Carazolol
+Carazolol - D7
+Carbaryl
+Carbofuran
+Cefalonium hydrate
+Cefazolin sodium salt
+Ceftazidime
+Ceftazidime, Certified Reference Material
+Celite 545
+Cephapirin sodium
+Cerium (IV) sulfate solution
+Chloramphenicol - D₅
+Chlorate
+Chlorate, Certified Reference Material
+Chlorfenapyr
+Chloroform
+Chloroform, ACS grade
+Chloroform, AR grade
+Chlortetracycline hydrochloride
+Ciprofloxacin - D8 hydrochloride
+Ciprofloxacin hydrochloride
+Citric acid monohydrate
+Cleaning solution Pepsin/HCl
+Clenbuterol - D9 hydrochloride
+Clopidol
+Clorsulon -13C6
+Closantel - 13C6
+Colistin A sulfate hydrate
+Colistin B sulfate salt
+Copper ICP
+Copper ICP, Reference Standard
+Copper(II) sulfate pentahydrate
+Curcumin
+Cyanocobalamin
+Cyanocobalamin, Certified Reference Material
+Cyclohexane
+Cyclohexane, HPLC grade
+Cyhalothrin
+Cyhalothrin, Certified Reference Material
+D-Cycloserine
+D-Sorbitol
+Decoquinate-D₅
+Delta-9-Tetrahydrocannabinol (THC), DMScRS
+Deltamethrin
+Desfuroyl Ceftiofur
+Dextrose
+di-Sodium hydrogen phosphate dodecahydrate
+di-Sodium tetraborate decahydrate
+Diazinon
+Diazinon, Certified Reference Material
+Dibutylamine
+Dicalzuril - methyl
+Dichloromethane
+Dichloromethane, ACS grade
+Dichloromethane, AR grade
+Dicyclohexyl Phthalate
+Diethyl ether, ACS grade
+Diethyl ether, AR grade
+Diethylamine
+Diethylamine, AR grade
+Dimethyl sulfoxide, ACS grade
+Dimethyl sulfoxide, AR grade
+Dimethyl sulfoxide, HPLC grade
+Dimethylacetamide
+Dimethylacetamide, AR grade
+Dimethylformamide
+Dimethylformamide, ACS grade
+Dimethylformamide, AR grade
+Dimethylformamide, HPLC grade
+Dimetridazole D₃
+Diminazene aceturate
+Diquat dibromide
+DNSAH 13C6
+Dogfish Liver
+Dopamine hydrochloride
+Echimidine N-oxide
+Echimidine N-oxide, Reference standard
+Echinatine
+Echinatine N-oxide
+Echinatine N-oxide, Reference standard
+Echinatine, Reference standard
+EDAC Hydrochloride
+Efavirenz
+Emamectin B1a
+Enniatin A
+Enniatin A1
+Enniatin B
+Enniatin B1
+Enrofloxacin
+Eprinomectin
+Eprinomectin (Component B1b)
+Eprinomectin, Reference Standard
+Erucifoline N-oxide
+Erucifoline N-oxide, Reference standard
+Ethanol
+Ethanol absolute
+Ethanol absolute, HPLC grade
+Ethanol, ACS grade
+Ethanol, AR grade
+Ethanol, Certified Reference Material
+Ethyl acetate, ACS grade
+Ethyl acetate, AR grade
+Ethyl acetate, Pesticide grade
+Ethyl Alcohol
+Ethyl Alcohol Solution
+Ethylenediaminetetraacetic acid disodium salt dihydrate
+Florfenicol- D3
+Flubendazole
+Flumethasone
+Flumethasone, Certified reference material
+Folic acid
+Formic acid, ACS grade
+Formic acid, AR grade
+Formic acid, HPLC grade
+Formic acid, LC-MS grade
+Furazolidone
+Furazolidone - D₄
+Furosine dihydrochloride
+Fusarenon X
+Ganciclovir
+Gentamicin sulfate
+Glass Wool, Pesticide Grade
+Glutaraldehyde
+Glutaraldehyde in water
+Glycerol
+Glycerol, ACS grade
+Glycerol, AR grade
+Glycolic acid
+Glyoxal in water
+Halofuginone -13C6 hydrobromide
+Halofuginone hydrobromide
+Heliosupine
+Heliosupine N-oxide
+Heliosupine N-oxide, Reference standard
+Heliosupine, Reference standard
+heptadecafluorooctanesulfonic acid
+Heptafluorobutyric acid
+heptafluorobutyric acid (PFBA)
+Hydrogen peroxide
+Hydrogen peroxide Sterilant
+Hydrogen peroxide, ACS grade
+Hydrogen peroxide, AR grade
+Hydrogen tetrachloroaurate (III) trihydrate
+Imidacloprid
+Imidacloprid, Certified Reference Material
+Imiquimod
+Indicine hydrochloride
+Indicine hydrochloride, Reference standard
+Indicine N-oxide
+Indicine N-oxide, Reference standard
+Integerrimine
+Integerrimine, Reference standard
+Integgerrimine N-Oxide
+Integgerrimine N-Oxide, Reference standard
+Intermedine N-oxide
+Intermedine N-oxide, Reference standard
+Iodine sublimated
+Iodine sublimated, ACS grade
+Iodine sublimated, AR grade
+Isobutanol
+Isobutanol, ACS grade
+Isobutanol, AR grade
+Isopropanol
+Isopropanol, Certified Reference Material
+Isopropanol, HPLC grade
+Isopropanol, Reference standard
+Ivermectin
+Jacobine N-oxide
+Josamycin
+KJELBLET/COPPER
+L-Cysteic acid
+L-Cysteine
+L-Methionine sulfone
+L-Tryptophan
+Lactulose
+Lactulose, Certified Reference Material
+Lactulose, Reference Standard
+Laninamivir
+Lincomycin hydrochloride
+Lincomycin hydrochloride monohydrate
+Lopinavir
+Lycopsamine N-oxide
+Magnesium sulfate anhydrous
+Memantine hydrochloride
+MES buffer
+Methandrostenolone
+Methanol
+Methanol, ACS grade
+Methanol, AR grade
+Methanol, HPLC grade
+Methanol, LC/MS grade
+Methanol, UHPLC grade
+Methiocarb
+Methomyl
+Methyl red
+Methyl red, analytical grade
+Metronidazole - D4
+Moroxydine hydrochloride
+Myrcene
+N-(2,4-Dimethylphenyl)formamide
+N-(2,4-Dimethylphenyl)formamide, Certified Reference Material
+N-2,4-Dimethylphenyl-N'-methylformamidine
+N-ethyl perfluorooctanesulfonamidoacetic acid
+n-Heptane
+n-Hexane, ACS grade
+n-Hexane, AR grade
+n-Hexane, HPLC grade
+N-hydroxysuccinimide
+N-methyl perfluorooctanesulfonamidoacetic acid
+N-methyl-dihydrostreptomycin
+N-Methylpiperidine
+N-Nitrosodi-n-butylamine
+N-Nitrosodi-n-propylamine
+N-Nitrosodiethylamine
+N-Nitrosodimethylamine
+N-Nitrosodiphenylamine
+N-Nitrosomethylethylamine
+N-Nitrosomorpholine
+N-Nitrosopiperidine
+N-Nitrosopyrrolidine
+n-Octacosane
+n-Pentane
+n-Pentane, ACS grade
+n-Pentane, AR grade
+Nafcillin sodium salt monohydrate
+Nandrolone
+Narasin
+Narasin, Reference Standard
+NBT - BCIP Substrate Solution
+Nebulizer Cleaner HF Nebulizer
+Neospiramycin I
+Nevirapine
+Niclosamide
+Nicotinamide
+Nicotinamide, Certified Reference Material
+Nicotinic acid
+Nifursol
+Nifursol - 13C6
+Nigericin Sodium Salt
+Nitric acid
+Nitric acid for trace analysis
+Nitric acid, ACS grade
+Nitric acid, AR grade
+Nitrofurantoin
+Nitrofurantoin - 13C3
+Nitrosamine 9
+nonafluoropentanoic acid
+Norfloxacin – D5
+Ornidazole
+Ornidazole, Certified Reference Material
+Ortho-Phosphoric acid
+Ortho-Phosphoric acid, ACS grade
+Ortho-Phosphoric acid, AR grade
+Oseltamivir acid
+Oxalic acid
+Oxalic acid dihydrate
+Oxfendazole-sulfone
+Oxolinic acid - D5
+Oxytetracycline
+Oxytetracycline hydrochloride
+Oxytetracycline, Reference Standard
+Papaya DNA Solution (Non-GMO)
+Paraquat dichloride
+Penciclovir
+Penicillin G Sodium Salt
+Penicillin V potassium salt
+pentadecafluorooctanoic acid hydrate (PFOA)
+Pentafluoropropionic acid
+Pepsin
+Perchlorate
+Perchlorate, Certified Reference Material
+Perchloric acid
+Perchloric acid, ACS grade
+Perchloric acid, AR grade
+Perfluorobutanesulfonic acid 13C3
+Perfluorobutanoic acid 13C4
+perfluorodecanoic acid (PFDA)
+Perfluorodecanoic acid 13C6 (1,2,3,4,5,6-13C6)
+perfluorododecanoic acid (PFDoA)
+Perfluorododecanoic acid 13C2 (1,2-13C2)
+perfluoroheptanesulfonic acid sodium salt
+perfluoroheptanoic acid (PFHpA)
+Perfluoroheptanoic acid 13C4 (1,2,3,4-13C4)
+Perfluorohexanesulfonic acid 13C3
+perfluorohexanoic acid (PFHxA)
+Perfluorohexanoic acid 13C5
+perfluorononanoic acid (PFNA)
+Perfluorononanoic acid 13C9
+perfluorooctane sulfonamide
+Perfluorooctanesulfonic acid 13C8 sodium
+Perfluorooctanoic acid 13C8
+Perfluoropentanoic acid 13C5
+perfluorotetradecanoic acid (PFTeDA)
+Perfluorotetradecanoic acid 13C2 (1,2-13C2)
+perfluorotridecanoic acid (PFTrDA)
+perfluoroundecanoic acid (PFUnDA)
+Pesticide (Carbamates)
+Pesticide (Carbamates), Reference Standard
+Pet Dog Food
+PFAS Mixture 151
+PFAS-C-ES Mixture
+PFHxS
+PFHxS, Certified reference material
+PFNA
+PFOA
+PFOS
+Phenolphthalein
+Phenolphthalein, ACS grade
+Phenolphthalein, AR grade
+Polyethylene glycol 200
+Potassium bromide
+Potassium bromide, ACS grade
+Potassium bromide, AR grade
+Potassium carbonate
+Potassium carbonate, ACS grade
+Potassium carbonate, AR grade
+Potassium Chlorate
+Potassium chromate
+Potassium chromate, ACS grade
+Potassium chromate, AR grade
+Potassium dihydrogen orthophosphate
+Potassium hexacyanoferrate (II) trihydrate
+Potassium hexacyanoferrate(III)
+Potassium hexacyanoferrate(III), ACS grade
+Potassium hexacyanoferrate(III), AR grade
+Potassium hydroxide
+Potassium hydroxide, ACS grade
+Potassium hydroxide, AR grade
+Potassium Iodide
+Potassium Iodide, ACS grade
+Potassium Iodide, AR grade
+potassium nonafluoro-1-butanesulfonate
+Potassium peroxymonosulfate
+Potassium sorbate
+Potassium tellurite
+Potassium thiocyanate
+Potassium thiocyanate, ACS grade
+Potassium thiocyanate, AR grade
+Poultry feed
+Profenofos
+Propionylpromazine -D6 hydrochloride
+Propionylpromazine hydrochloride
+Propiophenone
+Propoxur
+Protease Type XIV
+Pyridine
+Pyridine, ACS grade
+Pyridine, AR grade
+Pyridoxine hydrochloride
+Pyriproxyfen
+Pyriproxyfen, Certified Reference Material
+Pyrrolizidine alkaloids Mixture 661
+Pyrrolizidine alkaloids Mixture 769
+Quercetin
+Radioreceptor assay
+Resazurin tablets for milk testing
+Rhodamine 6G
+Ribavirin
+Riboflavin
+Riboflavin, Certified Reference Material
+Ribostamycin sulfate
+Rimantadine hydrochloride
+Rinderine
+Rinderine N-oxide
+Rinderine N-oxide, Reference standard
+Rinderine, Reference standard
+Ronidazole - D₃
+Roxarsone
+Roxarsone, Reference Standard
+Rutin
+Saquinavir mesylate
+Scopolamine
+Sea sand
+Semduramicin sodium
+Setup Solution for ICP-MS PerkinElmer
+Seven Anion Standard
+Silicone oil for high temperature
+Silicone oil for low temperature
+Silver nitrate
+Silver nitrate, ACS grade
+Silver nitrate, AR grade
+Six Cation-II Standard
+Skimed Milk Powder
+Sodium acetate anhydrous
+Sodium borohydride
+Sodium carbonate anhydrous
+Sodium chloride
+Sodium Chloride (CAS No)
+Sodium chloride, ACS grade
+Sodium chloride, AR grade
+Sodium citrate dibasic sesquihydrate
+Sodium citrate dihydrate
+Sodium deoxycholate
+Sodium hydroxide
+Sodium hydroxide, ACS grade
+Sodium hydroxide, AR grade
+Sodium hydroxide, Pellets
+Sodium nitrite
+Sodium nitrite, ACS grade
+Sodium nitrite, AR grade
+sodium perfluoro-1-nonanesulfonate as Free Acid
+Sodium sulfate anhydrous powder
+Sodium sulfate anhydrous, Granular
+sodium Undecafluoro-1-pentanesulfonic acid
+Soya Bean Powder
+Spartioidine
+Spartioidine N-oxide
+Spartioidine N-oxide, Reference standard
+Spartioidine, Reference standard
+Spectinomycin dihydrochloride pentahydrate
+Spinosad
+Starch soluble
+Starch soluble, ACS grade
+Starch soluble, AR grade
+Sucrose
+Sucrose, ACS grade
+Sucrose, AR grade
+Sucrose, Certified Reference Material
+Sulfabenzamide
+Sulfachloropyridazine
+Sulfadiazine
+Sulfadoxine
+Sulfanilamide
+Sulfisomidine
+Sulfuric acid
+Sulfuric acid, analytical grade
+Sulfuric acid, AR grade
+T-2 Toxin Tetraol
+T-2 Toxin Triol
+Tablets for Ringer's solution preparation
+Tartaric acid
+Tartaric acid, ACS grade
+Tartaric acid, AR grade
+Ternidazole hydrochloride
+tert-Butyl methyl ether
+Tetrabutylammonium hydrogen sulfate
+Tetracycline - D6
+Tetrahydrofuran
+Tetrahydrofuran, HPLC grade
+Thiacloprid
+Thiacloprid, Certified Reference Material
+Thiamethoxam
+Thiamethoxam, Certified Reference Material
+Thiamine hydrochloride
+Toluene
+Toluene, ACS grade
+Toluene, AR grade
+Trichloroacetic acid
+Trichloroacetic acid, ACS grade
+Trichloroacetic acid, AR grade
+Trichodesmine
+tridecafluorohexane-1-sulfonic acid
+Triethylamine
+Triethylamine, AR grade
+Triethylamine, HPLC grade
+Triethylamine, Reagent grade
+Trifluoroacetic acid
+Trifluoroacetic acid, HPLC grade
+Trifluoroacetic anhydride
+Trifluoroacetic anhydride, GC grade
+Triphenyl Phosphate
+Triple Quadrupole Calibration Solution
+Tris(hydroxymethyl)aminomethane
+Tris(hydroxymethyl)aminomethane, ACS grade
+Tris(hydroxymethyl)aminomethane, AR grade
+Trypsin
+Tuning solution for ICP-MS 5
+Tuning solution for ICP-MS 7
+Tween 20, Synthesis grade
+Tween 80
+Tylosin A
+Tylosin A in acetonitrile
+Tylvalosin tartrate
+U-[13C17]-Fusarenon-X in Acetonitrile
+U-[13C18]-α-Zearalenol in Acetonitrile
+U-[¹³C₁₅]-Nivalenol in Acetonitrile
+U-[¹³C₁₅]-T-2 tetraol in Acetonitrile
+U-[¹³C₁₇]-15-Acetyldeoxynivalenol in Acetonitrile
+U-[¹³C₁₇]-3-Acetyldeoxynivalenol in Acetonitrile
+U-[¹³C₁₈]-β-Zearalenol in Acetonitrile
+U-[¹³C₁₉]-Diacetoxyscirpenol in Acetonitrile
+U-[¹³C₂₀]-T-2 triol in Acetonitrile
+U-[¹³C₃₃]-Enniatin B in Acetonitrile
+U-[¹³C₃₄]-Enniatin B₁ in Acetonitrile
+U-[¹³C₃₅]-Enniatin A₁ in Acetonitrile
+U-[¹³C₃₆]-Enniatin A in Acetonitrile
+U-[¹³C₄₅]-Beauvericin in Acetonitrile
+Urea
+Urea, AR grade
+Urea, Reagent grade
+Usaramine
+Usaramine N-oxide
+Usaramine N-oxide, Reference standard
+Usaramine, Reference standard
+Valnemulin hydrochloride
+Vanillin
+Viramidine hydrochloride
+Water
+Water, LC-MS grade
+Working pH standard (alkaline phosphate)
+Working pH standard (phosphate)
+Zanamivir
+Zilpaterol hydrochloride
+Zinc acetate dihydrate
+Zinc ICP
+Zinc ICP, Reference Standard
+Zinc sulfate heptahydrate
+β-Glucuronidase from *Helix pomatia*-Type HP-2
+β-Glucuronidase from Helix pomatia-Type H-2
+β-Glucuronidase/aryl sulfatase from Helix pomatia
+Δ8-Tetrahydrocannabinol (Δ8-THC)
+Δ9-Tetrahydrocannabinolic acid A (THCA-A)
+Δ9-Tetrahydrocannabivarin (THCV)
+กรดฟอร์มิก
+กรดอะซิติก
+กรดอะมิโน
+การดูดกลืนแสง
+คลอโรฟอร์ม
+ความเป็นกรดด่าง
+ค่าการนำไฟฟ้า
+น้ำยาฆ่าเชื้อและทำความสะอาดอุปกรณ์เครื่องทำเจือจาง
+น้ำยาทวนสอบประสิทธิภาพสำหรับเครื่องวัดค่าความนำไฟฟ้า
+น้ำยาทวนสอบประสิทธิภาพสำหรับเครื่องวัดค่าความนำไฟฟ้า ยี่ห้อ Orion
+น้ำยาทำความสะอาดอเนกประสงค์ชนิดฆ่าเชื้อได้
+น้ำยาทำความสะอาดเครื่องแก้วลดการปนเปื้อนสารกัมมันตภาพรังสี
+บัฟเฟอร์มาตรฐาน
+มัลดิทอฟ
+รุ่น
+วัสดุอ้างอิง
+วัสดุอ้างอิงรับรอง
+สบู่เหลวล้างมือชนิดยับยั้งแบคทีเรีย
+สารต้านจุลชีพ
+สารละลาย
+สารละลายบัฟเฟอร์พีเอช
+สารละลายบัฟเฟอร์พีเอช 10.01 สำหรับเครื่องพีเอชมิเตอร์
+สารละลายบัฟเฟอร์พีเอช 4.01 สำหรับเครื่องพีเอชมิเตอร์
+สารละลายบัฟเฟอร์พีเอช 7.00 สำหรับเครื่องพีเอชมิเตอร์
+สารละลายบัฟเฟอร์มาตรฐาน
+สารละลายมาตรฐานผสม
+สารละลายสำหรับใช้ในการทดสอบสารตกค้างโดยหลักการ
+สารละลายแอมโมเนีย
+ออกซีเตตราไซคลิน
+อะซิโตน
+เฟสเคลื่อนที่
+เอทานอล
+เอทิลอะซิเตต
+เอ็น-เฮกเซน
+แมสสเปกโตรมิเตอร์
+แอมโมเนียมอะซิเตต
+โซเดียมคลอไรด์
+โซเดียมไฮดรอกไซด์
+ไดคลอโรมีเทน
+ไดเมทิลซัลฟอกไซด์
+ไดเอทิลอีเทอร์
+ไอโซโพรพานอล
+*E.coli* O157:H7 Real-time PCR
+Analytical grade
+Salmonella spp. Real-time PCR
+ชุดน้ำยาตรวจเชื้อ
+ชุดน้ำยาทดสอบเชื้อ
+ชุดน้ำยาสกัด
+ชุดน้ำยาสกัดジโนมิกดีเอ็นเอจากเชื้อแบคทีเรีย

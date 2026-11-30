@@ -57,5 +57,6 @@ Locked production target for Desktop Workstation Rig 2 (`D:` drive, prioritizing
   - Terminate Phase-1 `Chandra-OCR-2` process to reclaim 100% of GPU 0 VRAM.
   - **GPU 0 (`127.0.0.1:8080/v1`):** A/B repair test on cropped blocks + `rag_correction_plug` grounding (`gemma-4-26B-A4B-it-qat-UD-Q4_K_XL` + `mmproj-F16` vs `Qwen3.6-35B-A3B-UD-IQ4_XS` + `mmproj-F16`).
   - **GPU 1 (`127.0.0.1:8082/v1`):** Closed-loop re-verification (`PASS` vs `requires_human_review=True`).
+- **Canonical Output Bundle (`data/output/`):** Per-document `{doc_stem}.md` (`<!-- page N -->` + HTML `<table>`), `{doc_stem}.html` (0–1000 `<div data-bbox data-label>`), `{doc_stem}_with_crops.md`, `{doc_stem}.json`, and `crops/*.png` (format adopted from `unnoise-procureflow/OCR_node`, populated strictly by the Rig 2 dual-GPU model stack with post-Phase-2 write-back).
 
 See [AGENTS.md](AGENTS.md), [docs/GROUND_TRUTH_ARCHITECTURE.md](docs/GROUND_TRUTH_ARCHITECTURE.md), [config/dual_gpu_pipeline.yaml](config/dual_gpu_pipeline.yaml), and [config/rag_settings.yaml](config/rag_settings.yaml).

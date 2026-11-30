@@ -28,11 +28,12 @@ Read these canonical files before making architectural changes or proposing mode
    - RX 9060 XT (`gfx1200`, ~15.4 GiB usable): monitor must stay on iGPU or RTX 2080 Ti; isolate ROCm from CUDA.
 5. **Do not re-propose rejected candidates** unless new benchmarks invalidate these findings:
    - `pplx-decider-flash-v1.3` (no Thai eval), `JEV-9B` (text-only upstream / non-Thai S1), `PepperOCR-VL` (weak handwriting), `dots.mocr` (Thai handwriting `39.4`), `surya-ocr-2.5` (Datalab/Qwen3.5 correlated errors + Thai regressed `66.5% -> 60.4%` + weak handwriting).
+6. **Canonical OCR output format only (`unnoise-procureflow/OCR_node` template):** Emit `data/output/{doc_stem}.md` (`<!-- page N -->` + HTML `<table>`), `{doc_stem}.html` (0–1000 `<div data-bbox data-label>`), `{doc_stem}_with_crops.md`, `{doc_stem}.json`, and `crops/*.png`, plus post-Phase-2 write-back into final outputs. **Do NOT copy `OCR_node`'s older single-GPU models (`surya-ocr-2`, `Qwen3-VL-8B`, `Qwen3-VL-4B-Thinking`, or `lift`).**
 
 ## Verification Command & Next Build Tasks
 - **Test suite:** `E:\side_projects\datalab-inspire-OCR\.venv\Scripts\pytest.exe E:\side_projects\datalab-inspire-OCR\tests -v` *(30/30 passing across `datalab_ocr`, `rag_correction_plug`, and `chem_rag_builder`; if LanceDB hits `%TEMP%` `os error 5` in a Windows sandbox, run unsandboxed)*.
 - **Immediate Next Steps:**
   1. Mirror `typhoon-ocr2-2b` (`safetensors` / `f16` GGUF + `mmproj-f16`) from `E:\Download_hub\hf_cache\hub\` to Rig 2 `D:` & Colab Google Drive, and pull missing `mmproj-P220-ThaiOCR-9B-F16.gguf` into `P220-ThaiOCR-9B-GGUF` snapshot folder.
   2. Export `BAAI/bge-m3` & `BAAI/bge-reranker-v2-m3` ONNX models on Rig 2 via `scripts/export_onnx_models.py` and set `require_onnx_models: true`.
-  3. Build the 2-phase dual-GPU orchestrator driven by `config/dual_gpu_pipeline.yaml` (`phase1_audit_ledger.jsonl` + clean GPU-0 swap + Phase-2 A/B repair + closed-loop re-verification).
+  3. Build the 2-phase dual-GPU orchestrator driven by `config/dual_gpu_pipeline.yaml` (`phase1_audit_ledger.jsonl` + clean GPU-0 swap + Phase-2 A/B repair + closed-loop re-verification), emitting the 5-artifact `output_format` bundle (`{doc_stem}.md`, `{doc_stem}.html`, `{doc_stem}_with_crops.md`, `{doc_stem}.json`, `crops/*.png`) with post-Phase-2 write-back.
   4. Validate end-to-end on real DLD scanned PDFs (`E:\side_projects\OCR_DLD\1-ตนเรอง\งบจดสรรและราคากลาง_TOR\a07-1.pdf`, `C010.pdf`) — including `typhoon-ocr2-2b` vs `typhoon-ocr1.5-2b` handwriting check.

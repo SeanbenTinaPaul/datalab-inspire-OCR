@@ -141,7 +141,45 @@ Because $N=2$ neural OCRs alone cannot vote (a disagreement is a 1–1 tie, and 
 
 ---
 
-## 4. Rejected Candidates Ledger (Do Not Re-Propose Without New Evidence)
+## 4. Canonical OCR Output Format & Artifact Structure *(Format Only)*
+
+> **Strict Scope Boundary:** This repository adopts **only the OCR output format and artifact layout** from `E:\side_projects\unnoise-procureflow\OCR_node`. All model roles, dual-GPU execution, blind verification, and Phase-2 Hybrid-RAG A/B repair remain strictly locked to Section 3 (`Chandra-OCR-2`, blind `Typhoon OCR V2 2B` / `P220-ThaiOCR-9B`, `rag_correction_plug`, `gemma-4-26B-A4B-it-qat` vs `Qwen3.6-35B-A3B`) — do **not** import `OCR_node`'s older single-GPU models (`surya-ocr-2`, `Qwen3-VL-8B-Instruct`, `Qwen3-VL-4B-Thinking`, or `datalab-to/lift`).
+
+### 4.1 Per-Document 5-Artifact Bundle (`data/output/`)
+
+```text
+data/output/
+├── {doc_stem}.md                  # Page-delimited Markdown (tables kept as HTML <table>, math as $$...$$, visual placeholders as <div data-bbox data-label>)
+├── {doc_stem}.html                # Page-delimited Chandra ocr_layout HTML (<div data-bbox="x0 y0 x1 y1" data-label="...">, 0..1000 normalized)
+├── {doc_stem}_with_crops.md       # Visual blocks replaced by <figure><img src="crops/..." /><figcaption><b>...</b></figcaption></figure> (or 2-col HTML grid for side-by-side pairs)
+├── {doc_stem}.json                # Structured document audit, provenance & review envelope
+└── crops/
+    ├── {doc_stem}_p{NN}_{caption_slug}.png            # Visual/figure crops (fallback: {doc_stem}_p{NN}_crop{II}_{label}.png)
+    └── {doc_stem}_p{NN}_flag{II}_{preprocess_mode}.png # Flagged Phase-2 repair crops (+12 px padding)
+```
+
+### 4.2 Exact Formatting Rules (`OCR_node` Template)
+
+1. **Page Markers:** First page begins with `<!-- page 1 -->\n`; subsequent pages are separated by `\n\n---\n\n<!-- page {N} -->\n` in `{doc_stem}.md` and `<!-- page {N} -->\n` in `{doc_stem}.html`.
+2. **Chandra `ocr_layout` HTML Contract:** Emit top-level `<div data-bbox="x0 y0 x1 y1" data-label="{Label}">` elements on a `0..1000` normalized integer grid across the 19 allowed labels (`Caption`, `Footnote`, `Equation-Block`, `List-Group`, `Page-Header`, `Page-Footer`, `Image`, `Section-Header`, `Table`, `Text`, `Complex-Block`, `Code-Block`, `Form`, `Table-Of-Contents`, `Figure`, `Chemical-Block`, `Diagram`, `Bibliography`, `Blank-Page`), permitting `<math>`, `<chem>`, `<sup>`, `<sub>`, `<input>`, and HTML `<table>` with `colspan`/`rowspan`.
+3. **Markdown Block Mapping (`{doc_stem}.md`):**
+   - `Section-Header` → `## {text}`
+   - `Table` → sanitized raw HTML `<table>...</table>` (never lossy Markdown pipe tables)
+   - `Equation-Block` → `$$\n...\n$$` (`\mug` → `\mu\text{g}`)
+   - `Caption` → `**{text}**`; prose `\mug` → `µg`
+   - Visual labels (`Image`, `Figure`, `Chemical-Block`, `Diagram`, `Picture`, `Chart`) → `<div data-bbox="..." data-label="..."><img alt="..."/></div>` placeholder
+   - `Page-Header` / `Page-Footer` omitted by default (`keep_header_footer: false`); `Blank-Page` always omitted.
+4. **Visual Crop Embedding (`{doc_stem}_with_crops.md`):**
+   - Crop visual blocks (`+6 px` pad; `auto_expand_bottom_ratio=0.032` for `Figure` when `y1 < 960`) to `crops/`, embed relative `<figure><img src="crops/..." alt="..." style="max-width: 100%;" /><figcaption><b>{caption}</b></figcaption></figure>`, and arrange contiguous side-by-side pairs (`|y0_a - y0_b| <= 65` on `0..1000` grid) into a 2-column borderless HTML `<table>`.
+5. **Structured Document JSON (`{doc_stem}.json`):**
+   - Preserve the downstream-compatible envelope (`source_file`, `doc_name`, `pipeline_profile`, `dpi`, `total_pages_processed`, `phase2_vlm_active`, `elapsed_seconds`, `outputs`, `pages[]`, `repair_results[]`, `grounded_blocks[]`, `review_summary` with `AUTO_VERIFIED` vs `REQUIRE_HUMAN_REVIEW`), populated exclusively by the Rig 2 dual-GPU stack (`Chandra-OCR-2`, blind `Typhoon OCR V2 2B` / `P220-ThaiOCR-9B`, `rag_correction_plug`, Phase-2 A/B `gemma-4-26B-A4B-it-qat` vs `Qwen3.6-35B-A3B`).
+   - Per-page entries retain `blocks[]` (`block_idx`, `category`, `bbox_norm`, `bbox_px`, `html`, `text`, `min_prob`, `mean_prob`, `min_logprob`) and `flagged_regions[]` (`page_num`, `block_idx`, `category`, `bbox_norm`, `raw_text`, `raw_html`, `min_prob`, `issues`, `details`, `preprocess_mode`).
+6. **Post-Phase-2 Write-Back Improvement Over `OCR_node`:**
+   - Keep incremental per-page Phase-1 append to `{doc_stem}.md` / `{doc_stem}.html` for crash recovery during 100-page runs, **AND** patch verified Phase-2 repairs back into final `{doc_stem}.md`, `{doc_stem}.html`, and `{doc_stem}_with_crops.md` (preserving raw Phase-1 snapshots in `data/phase1_audit_ledger.jsonl` and `{doc_stem}.json`) so downstream `.md` readers never consume unpatched Phase-1 errors.
+
+---
+
+## 5. Rejected Candidates Ledger (Do Not Re-Propose Without New Evidence)
 
 | Candidate Reviewed | Original Slot Considered | Disqualifying Evidence (Verified 2026) |
 | :--- | :--- | :--- |
@@ -153,7 +191,7 @@ Because $N=2$ neural OCRs alone cannot vote (a disagreement is a 1–1 tie, and 
 
 ---
 
-## 5. Verified Local Model Inventory (`D:\AI\model_from_hf` & `D:\Download_hub` / `E:` Staging)
+## 6. Verified Local Model Inventory (`D:\AI\model_from_hf` & `D:\Download_hub` / `E:` Staging)
 
 | Model / Component | Exact Local Path | Size | Pipeline Assignment & Status |
 | :--- | :--- | :---: | :--- |
@@ -171,7 +209,7 @@ Because $N=2$ neural OCRs alone cannot vote (a disagreement is a 1–1 tie, and 
 
 ---
 
-## 6. Implementation Status & Next-Agent Handoff Checklist
+## 7. Implementation Status & Next-Agent Handoff Checklist
 
 ### Verified Working Today
 - **`src/datalab_ocr/`**: Untouched reference/base engine (**13/13** tests pass).
@@ -184,9 +222,9 @@ Because $N=2$ neural OCRs alone cannot vote (a disagreement is a 1–1 tie, and 
 3. **Implement Dual-GPU 2-Phase Orchestrator** *(in a new package/module; do NOT modify `src/datalab_ocr/` unless instructed)*:
    - Reads `config/dual_gpu_pipeline.yaml` and `config/rag_settings.yaml`.
    - Phase-1 async queue: GPU 0 `Chandra-OCR-2` + GPU 1 blind `Typhoon OCR V2 2B` (upscale `< 1,600 px`, `--reasoning off --image-max-tokens 16384 -c 40960`, loop guard) with toggle to Secondary `P220-ThaiOCR-9B` and reserved pure-handwriting fallback `Typhoon OCR 1.5 2B`.
-   - CPU triage: plain-text alignment diff + `ITEMS_MISSING` + CAS `mod 10` check + table arithmetic check + `rag_correction_plug` fuzzy anomaly (`55%–98%`) → writes `data/phase1_audit_ledger.jsonl`.
+   - CPU triage: plain-text alignment diff + `ITEMS_MISSING` + CAS `mod 10` check + table arithmetic check + `rag_correction_plug` fuzzy anomaly (`55%–98%`) → writes `data/phase1_audit_ledger.jsonl` and streams Phase-1 `.md`/`.html`.
    - Clean GPU-0 OS process termination (`terminate()` + `wait()`).
-   - Phase-2 selective repair runner on flagged blocks: block image crop (+12 px pad) + `rag_correction_plug.build_grounded_correction_request()` → RTX 2080 Ti `llama-server` (`127.0.0.1:8080/v1`, A/B between Gemma 4 26B-A4B QAT & Qwen3.6 35B-A3B IQ4_XS) → GPU 1 closed-loop re-verification (`127.0.0.1:8082/v1`) → commit `PASS` or `requires_human_review=True`.
+   - Phase-2 selective repair runner on flagged blocks: block image crop (+12 px pad) + `rag_correction_plug.build_grounded_correction_request()` → RTX 2080 Ti `llama-server` (`127.0.0.1:8080/v1`, A/B between Gemma 4 26B-A4B QAT & Qwen3.6 35B-A3B IQ4_XS) → GPU 1 closed-loop re-verification (`127.0.0.1:8082/v1`) → commit `PASS` or `requires_human_review=True`, write the 5-artifact `output_format` bundle (`{doc_stem}.md`, `{doc_stem}.html`, `{doc_stem}_with_crops.md`, `{doc_stem}.json`, `crops/*.png`), and patch Phase-2 fixes back into final outputs.
 4. **Empirical Validation Gate:** Run an A/B benchmark on real DLD scanned PDFs (`a07-1.pdf`, `C010.pdf`) — comparing `typhoon-ocr2-2b` vs `typhoon-ocr1.5-2b` handwriting recall in Colab — and inspect false-negative rate before running 100-page unattended batches.
 
 ### Repo Pitfalls

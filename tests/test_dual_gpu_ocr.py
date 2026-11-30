@@ -1,0 +1,392 @@
+"""Unit and end-to-end mock tests for `dual_gpu_ocr`."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+from PIL import Image, ImageDraw
+
+from dual_gpu_ocr.backends import (
+    Model1PageResult,
+    Model2PageResult,
+    RepairCandidateOutcome,
+    ReverifyOutcome,
+)
+from dual_gpu_ocr.chandra_parser import (
+    apply_repairs_to_blocks,
+    assemble_document_html,
+    assemble_document_markdown,
+    parse_chandra_layout_html,
+    render_page_html,
+    render_page_markdown,
+    render_page_with_crops_markdown,
+)
+from dual_gpu_ocr.config import ModelInventory, PipelineConfig, discover_models, load_pipeline_config
+from dual_gpu_ocr.orchestrator import DualGPUOrchestrator
+from dual_gpu_ocr.pdf_render import RenderedPage, parse_page_range, upscale_min_long
+from dual_gpu_ocr.triage import check_table_arithmetic, triage_page
+from dual_gpu_ocr.typhoon_parser import (
+    detect_repeat_token,
+    parse_typhoon_elements,
+    typhoon_elements_to_plain_text,
+)
+from rag_correction_plug.plug_api import GroundedCorrectionPlugin
+from rag_correction_plug.runtime import RAGSettings
+
+
+def _touch(path: Path, text: str = "stub") -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_discover_models_drive_tree(tmp_path: Path) -> None:
+    root = tmp_path / "models"
+    _touch(root / "datalab-to-chandra-ocr-2" / "config.json", "{}")
+    _touch(root / "datalab-to-chandra-ocr-2" / "model.safetensors", "w")
+
+    _touch(root / "typhoon-ocr2-2b-GGUF" / "typhoon-ocr2-2b-f16.gguf")
+    _touch(root / "typhoon-ocr2-2b-GGUF" / "typhoon-ocr2-2b-Q8_0.gguf")
+    _touch(root / "typhoon-ocr2-2b-GGUF" / "mmproj-typhoon-ocr2-2b-f16.gguf")
+    _touch(root / "typhoon-ocr2-2b-eagle3" / "model.safetensors", "draft")
+
+    _touch(root / "P220-ThaiOCR-9B-GGUF" / "P220-ThaiOCR-9B-Q8_0.gguf")
+    _touch(root / "P220-ThaiOCR-9B-GGUF" / "mmproj-P220-ThaiOCR-9B-F16.gguf")
+
+    _touch(root / "gemma-4-26B-A4B-it-qat-GGUF" / "gemma-4-26B-A4B-it-qat-UD-Q4_K_XL.gguf")
+    _touch(root / "gemma-4-26B-A4B-it-qat-GGUF" / "mtp-gemma-4-26B-A4B-it.gguf")
+    _touch(root / "gemma-4-26B-A4B-it-qat-GGUF" / "mmproj-F16.gguf")
+    _touch(root / "gemma-4-26B-A4B-it-qat-GGUF" / "mmproj-BF16.gguf")
+
+    _touch(root / "Qwen3.6-35B-A3B-GGUF" / "Qwen3.6-35B-A3B-UD-IQ4_XS.gguf")
+    _touch(root / "Qwen3.6-35B-A3B-GGUF" / "mmproj-F16.gguf")
+
+    _touch(root / "ocr_error_detection" / "config.json", "{}")
+    _touch(root / "BAAI-bge-m3" / "onnx" / "model.onnx")
+
+    cfg = load_pipeline_config()
+    inv_rig2 = discover_models(root, cfg, profile="rig2")
+    assert inv_rig2.chandra_ocr_2 is not None and inv_rig2.chandra_ocr_2.name == "datalab-to-chandra-ocr-2"
+    assert inv_rig2.typhoon_ocr2_gguf is not None and inv_rig2.typhoon_ocr2_gguf.name == "typhoon-ocr2-2b-f16.gguf"
+    assert inv_rig2.typhoon_ocr2_mmproj is not None and "mmproj" in inv_rig2.typhoon_ocr2_mmproj.name
+    assert inv_rig2.p220_gguf is not None and inv_rig2.p220_mmproj is not None
+    assert inv_rig2.gemma4_gguf is not None and "mtp" not in inv_rig2.gemma4_gguf.name
+    assert inv_rig2.gemma4_mmproj is not None and inv_rig2.gemma4_mmproj.name == "mmproj-F16.gguf"
+    assert inv_rig2.qwen36_gguf is not None and inv_rig2.qwen36_mmproj is not None
+    assert inv_rig2.ocr_error_detector is not None
+    assert inv_rig2.onnx_bge_m3_dir is not None
+
+
+def test_pdf_helpers_and_upscale() -> None:
+    assert parse_page_range("1-3, 5, 10-8", 12) == [1, 2, 3, 5, 8, 9, 10]
+    small = Image.new("RGB", (600, 800), "white")
+    up = upscale_min_long(small, min_long=1600)
+    assert max(up.size) == 1600
+    assert up.size == (1200, 1600)
+
+
+def test_chandra_parser_all_formats_and_side_by_side_crops(tmp_path: Path) -> None:
+    cfg = load_pipeline_config().output_format
+    raw_html = """
+    <div data-bbox="50 20 950 60" data-label="Page-Header"><p>Header Secret</p></div>
+    <div data-bbox="50 80 950 140" data-label="Section-Header"><h1>1. Specification</h1></div>
+    <div data-bbox="50 150 950 210" data-label="Text"><p>Limit is 5 \\mug/kg.</p></div>
+    <div data-bbox="50 220 950 280" data-label="Equation-Block"><math display="block">C = 10 \\mug/L</math></div>
+    <div data-bbox="50 300 450 550" data-label="Figure"><img alt="Chart A"/></div>
+    <div data-bbox="520 320 920 560" data-label="Diagram"><img alt="Diagram B"/></div>
+    <div data-bbox="50 600 950 800" data-label="Table"><table><tr><th>Item</th><th>Total</th></tr><tr><td>A</td><td>100</td></tr></table></div>
+    """
+    blocks = parse_chandra_layout_html(raw_html, page_num=1, page_width=1000, page_height=1000)
+    assert len(blocks) == 7
+
+    md = render_page_markdown(blocks, keep_header_footer=False, sanitize_mug=True)
+    assert "Header Secret" not in md
+    assert "## 1. Specification" in md
+    assert "5 µg/kg" in md
+    assert r"\mu\text{g}/L" in md
+    assert "<table>" in md
+    assert '<div data-bbox="50 300 450 550" data-label="Figure">' in md
+
+    html_page = render_page_html(blocks, keep_header_footer=False)
+    assert 'data-label="Section-Header"' in html_page
+    assert "Page-Header" not in html_page
+
+    page_img = Image.new("RGB", (1000, 1000), "white")
+    draw = ImageDraw.Draw(page_img)
+    draw.rectangle((50, 300, 450, 550), outline="black")
+    draw.rectangle((520, 320, 920, 560), outline="blue")
+
+    crops_dir = tmp_path / "crops"
+    with_crops, saved = render_page_with_crops_markdown(
+        blocks,
+        page_num=1,
+        page_image=page_img,
+        doc_stem="sample",
+        crops_dir=crops_dir,
+        cfg=cfg,
+    )
+    assert len(saved) == 2
+    assert all(p.exists() for p in saved)
+    # Contiguous figures within y_tolerance=65 are placed in a 2-col HTML grid table
+    assert '<td style="width: 50%' in with_crops
+    assert "<figure><img src=" in with_crops
+
+    doc_md = assemble_document_markdown([(1, md, False), (2, "Page 2", False)], cfg)
+    assert doc_md.startswith("<!-- page 1 -->\n")
+    assert "\n\n---\n\n<!-- page 2 -->\n" in doc_md
+
+    doc_html = assemble_document_html([(1, html_page, False), (2, "", True)], cfg)
+    assert "<!-- page 2 -->" not in doc_html
+
+    patched = apply_repairs_to_blocks(blocks, {"/page/0/Text/2": "<p>Limit is 0.5 µg/kg.</p>"})
+    assert patched == 1
+    assert "0.5 µg/kg" in blocks[2].text
+
+
+def test_typhoon_parser_truncation_and_loop_guard() -> None:
+    good = '```json\n[{"bbox": [0, 0, 100, 50], "category": "header", "text": "H"}, {"bbox": [0, 60, 100, 200], "category": "text", "text": "ราคา 171.20 บาท"}]\n```'
+    els, trunc = parse_typhoon_elements(good)
+    assert not trunc and len(els) == 2
+    plain = typhoon_elements_to_plain_text(els, keep_header_footer=False)
+    assert plain == "ราคา 171.20 บาท"
+
+    broken = '```json\n[{"bbox": [0, 0, 100, 50], "category": "text", "text": "บรรทัดแรก"}, {"bbox": [0, 60, 100, 100], "category": "text", "text": "กำลังวน'
+    els_rec, trunc_rec = parse_typhoon_elements(broken)
+    assert trunc_rec and len(els_rec) == 1
+    assert els_rec[0]["text"] == "บรรทัดแรก"
+
+    assert detect_repeat_token("abc " + ("วนซ้ำซ้ำ" * 10)) is True
+    assert detect_repeat_token("Normal Thai document text.") is False
+
+
+def test_cpu_triage_catches_all_error_modes(tmp_path: Path) -> None:
+    rag_settings = RAGSettings.for_workspace(tmp_path)
+    rag_plugin = GroundedCorrectionPlugin(settings=rag_settings)
+    cfg = PipelineConfig().phase1.cpu_triage
+
+    # 1. Numeric diff (177.20 vs 171.20)
+    # 2. Thai diacritic diff (ไม้ vs ไม่)
+    # 3. Invalid CAS mod 10 even when M1 == M2 (75-05-9 instead of 75-05-8)
+    # 4. Table math mismatch (10 * 500 != 5500, and total sum 5500 != 9000)
+    # 5. RAG fuzzy anomaly (Acetonitr1le vs Acetonitrile)
+    # 6. Extra long span in Model 2 -> ITEMS_MISSING
+    raw_html = """
+    <div data-bbox="50 50 950 120" data-label="Text"><p>ราคากลาง 177.20 บาท และไม้ต้องยื่นซอง</p></div>
+    <div data-bbox="50 130 950 200" data-label="Text"><p>Acetonitr1le CAS 75-05-9 HPLC grade</p></div>
+    <div data-bbox="50 220 950 500" data-label="Table">
+      <table>
+        <tr><th>รายการ</th><th>จำนวน</th><th>ราคาต่อหน่วย</th><th>รวมเงิน</th></tr>
+        <tr><td>A</td><td>10</td><td>500</td><td>5500</td></tr>
+        <tr><td>B</td><td>2</td><td>100</td><td>200</td></tr>
+        <tr><td colspan="3">รวมทั้งสิ้น</td><td>9000</td></tr>
+      </table>
+    </div>
+    """
+    blocks = parse_chandra_layout_html(raw_html, page_num=1, page_width=1000, page_height=1000)
+    m2_plain = (
+        "ราคากลาง 171.20 บาท และไม่ต้องยื่นซอง\n"
+        "Acetonitr1le CAS 75-05-9 HPLC grade\n"
+        "รายการ จำนวน ราคาต่อหน่วย รวมเงิน\n"
+        "A 10 500 5500 B 2 100 200 รวมทั้งสิ้น 9000\n"
+        "หมายเหตุสำคัญ: ผู้ยื่นข้อเสนอต้องส่งแคตตาล็อกฉบับจริงพร้อมรับรองสำเนาถูกต้องภายในวันเสนอราคา"
+    )
+
+    math_errs = check_table_arithmetic(blocks[2].html)
+    assert len(math_errs) == 2
+
+    res = triage_page(
+        page_num=1,
+        blocks=blocks,
+        model2_plain_text=m2_plain,
+        config=cfg,
+        rag_plugin=rag_plugin,
+    )
+    all_issues = {iss for fl in res.flagged_blocks for iss in fl.issues}
+    assert "NUMERIC_DIFF" in all_issues
+    assert "THAI_DIACRITIC_DIFF" in all_issues
+    assert "CAS_MOD10_INVALID" in all_issues
+    assert "TABLE_MATH_MISMATCH" in all_issues
+    assert "RAG_FUZZY_ANOMALY" in all_issues
+    assert "ITEMS_MISSING" in all_issues
+
+
+class _FakeBackend:
+    """In-memory mock runner verifying Phase-1, Phase-2 A/B, and closed-loop re-verification."""
+
+    def run_phase1_model1(
+        self,
+        pages: list[RenderedPage],
+        inventory: ModelInventory,
+        config: PipelineConfig,
+        work_dir: Path,
+        log_dir: Path,
+    ) -> list[Model1PageResult]:
+        return [
+            Model1PageResult(
+                page_num=p.page_num,
+                raw_html=(
+                    '<div data-bbox="50 50 950 120" data-label="Section-Header"><h2>ประกาศกรมปศุสัตว์</h2></div>'
+                    '<div data-bbox="50 140 950 220" data-label="Text"><p>วงเงินงบประมาณ 177.20 บาท</p></div>'
+                    '<div data-bbox="50 240 950 320" data-label="Text"><p>Acetonitr1le CAS 75-05-9</p></div>'
+                    '<div data-bbox="100 350 400 550" data-label="Figure"><img alt="Official Seal"/></div>'
+                ),
+                token_count=120,
+                elapsed_s=0.1,
+                peak_vram_gib=10.5,
+            )
+            for p in pages
+        ]
+
+    def run_phase1_model2(
+        self,
+        pages: list[RenderedPage],
+        inventory: ModelInventory,
+        config: PipelineConfig,
+        work_dir: Path,
+        log_dir: Path,
+    ) -> list[Model2PageResult]:
+        plain = "ประกาศกรมปศุสัตว์\nวงเงินงบประมาณ 171.20 บาท\nAcetonitr1le CAS 75-05-9"
+        return [
+            Model2PageResult(
+                page_num=p.page_num,
+                raw_text=plain,
+                plain_text=plain,
+                elapsed_s=0.05,
+                peak_vram_gib=4.2,
+            )
+            for p in pages
+        ]
+
+    def run_phase2_candidate(
+        self,
+        candidate_name: str,
+        model_path: Path,
+        mmproj_path: Path,
+        tasks: list[dict[str, Any]],
+        config: PipelineConfig,
+        log_dir: Path,
+    ) -> list[RepairCandidateOutcome]:
+        outcomes: list[RepairCandidateOutcome] = []
+        for task in tasks:
+            if "177.20" in task["raw_text"]:
+                outcomes.append(
+                    RepairCandidateOutcome(
+                        candidate_name=candidate_name,
+                        model_file=model_path.name,
+                        corrected_text="วงเงินงบประมาณ 171.20 บาท",
+                        preserved_numeral_style="arabic",
+                        confidence_flag="HIGH",
+                        requires_human_review=False,
+                        parse_ok=True,
+                        elapsed_s=0.12,
+                    )
+                )
+            else:
+                outcomes.append(
+                    RepairCandidateOutcome(
+                        candidate_name=candidate_name,
+                        model_file=model_path.name,
+                        corrected_text="Acetonitrile CAS 75-05-8",
+                        preserved_numeral_style="arabic",
+                        matched_entities=["Acetonitrile"],
+                        confidence_flag="HIGH",
+                        requires_human_review=False,
+                        parse_ok=True,
+                        elapsed_s=0.15,
+                    )
+                )
+        return outcomes
+
+    def run_closed_loop_reverify(
+        self,
+        tasks: list[dict[str, Any]],
+        inventory: ModelInventory,
+        config: PipelineConfig,
+        work_dir: Path,
+        log_dir: Path,
+    ) -> list[ReverifyOutcome]:
+        # First block passes verification; second block intentionally fails to verify escalation
+        out: list[ReverifyOutcome] = []
+        for idx, _ in enumerate(tasks):
+            if idx == 0:
+                out.append(ReverifyOutcome(verifier_name="typhoon-ocr2-2b", verdict="PASS", reason="Digits match crop", elapsed_s=0.05))
+            else:
+                out.append(ReverifyOutcome(verifier_name="typhoon-ocr2-2b", verdict="FAIL", reason="Escalate CAS edit", elapsed_s=0.05))
+        return out
+
+
+def test_orchestrator_end_to_end_mock_writeback(tmp_path: Path, scanned_pdf: Path) -> None:
+    models_root = tmp_path / "drive_models"
+    gemma_gguf = _touch(models_root / "gemma-4-26B" / "gemma-4-26B-A4B-it-qat-UD-Q4_K_XL.gguf")
+    gemma_mm = _touch(models_root / "gemma-4-26B" / "mmproj-F16.gguf")
+    qwen_gguf = _touch(models_root / "Qwen3.6-35B" / "Qwen3.6-35B-A3B-UD-IQ4_XS.gguf")
+    qwen_mm = _touch(models_root / "Qwen3.6-35B" / "mmproj-F16.gguf")
+
+    pipe_cfg = load_pipeline_config()
+    rag_settings = RAGSettings.for_workspace(tmp_path / "rag_ws")
+    rag_plugin = GroundedCorrectionPlugin(settings=rag_settings)
+    inv = ModelInventory(
+        profile="colab-a100",
+        models_root=models_root,
+        gemma4_gguf=gemma_gguf,
+        gemma4_mmproj=gemma_mm,
+        qwen36_gguf=qwen_gguf,
+        qwen36_mmproj=qwen_mm,
+    )
+
+    orch = DualGPUOrchestrator(
+        pipeline_config=pipe_cfg,
+        rag_settings=rag_settings,
+        inventory=inv,
+        backend=_FakeBackend(),
+        rag_plugin=rag_plugin,
+        profile="colab-a100",
+    )
+    out_dir = tmp_path / "out"
+    res = orch.run(scanned_pdf, output_dir=out_dir, dpi=120, ab_test=True)
+
+    assert res.markdown_path.exists()
+    assert res.html_path.exists()
+    assert res.with_crops_markdown_path.exists()
+    assert res.json_path.exists()
+    assert res.audit_ledger_path.exists()
+    assert res.perf_summary_path.exists()
+
+    # Check post-Phase-2 write-back applied verified block 1 (171.20) but NOT unverified block 2
+    final_md = res.markdown_path.read_text(encoding="utf-8")
+    final_html = res.html_path.read_text(encoding="utf-8")
+    final_crops = res.with_crops_markdown_path.read_text(encoding="utf-8")
+    assert "171.20" in final_md and "177.20" not in final_md
+    assert "171.20" in final_html and "177.20" not in final_html
+    assert "171.20" in final_crops and "177.20" not in final_crops
+    assert "75-05-9" in final_md  # Rejected by closed-loop verifier -> left conservative for human review
+
+    # Verify raw Phase-1 snapshot preserved in audit ledger & JSON
+    ledger_text = res.audit_ledger_path.read_text(encoding="utf-8")
+    assert "177.20" in ledger_text
+
+    doc_json = json.loads(res.json_path.read_text(encoding="utf-8"))
+    for req_key in pipe_cfg.output_format.model_dump():
+        _ = req_key
+    expected_top_keys = {
+        "source_file",
+        "doc_name",
+        "pipeline_profile",
+        "dpi",
+        "total_pages_processed",
+        "phase2_vlm_active",
+        "elapsed_seconds",
+        "outputs",
+        "pages",
+        "repair_results",
+        "grounded_blocks",
+        "review_summary",
+    }
+    assert expected_top_keys.issubset(set(doc_json.keys()))
+    assert doc_json["review_summary"]["AUTO_VERIFIED"] == 1
+    assert doc_json["review_summary"]["REQUIRE_HUMAN_REVIEW"] == 1
+    assert res.auto_verified_count == 1
+    assert res.require_human_review_count == 1
+    assert any((out_dir / "crops").glob("*.png"))
