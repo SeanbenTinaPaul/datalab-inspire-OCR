@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import socket
 from pathlib import Path
 from typing import Any
 
@@ -13,6 +14,7 @@ from dual_gpu_ocr.backends import (
     Model2PageResult,
     RepairCandidateOutcome,
     ReverifyOutcome,
+    _pick_free_loopback_port,
 )
 from dual_gpu_ocr.chandra_parser import (
     apply_repairs_to_blocks,
@@ -428,3 +430,85 @@ def test_discover_models_exact_drive_category_layout_no_mmproj_leak(tmp_path: Pa
     assert inv.gemma4_mmproj == p2 / "gemma-4-26b-a4b-it-qat-gguf" / "mmproj-F16.gguf"
     assert inv.qwen36_gguf == p2 / "qwen3.6-35b-a3b-gguf" / "Qwen3.6-35B-A3B-UD-IQ4_XS.gguf"
     assert inv.qwen36_mmproj == p2 / "qwen3.6-35b-a3b-gguf" / "mmproj-F16.gguf"
+
+
+def test_pick_free_loopback_port() -> None:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        sock.listen(1)
+        busy_port = int(sock.getsockname()[1])
+        fallback_port = _pick_free_loopback_port(busy_port, "127.0.0.1")
+        assert fallback_port != busy_port
+        assert fallback_port > 0
+    assert _pick_free_loopback_port(0, "127.0.0.1") > 0
+
+
+def test_triage_thai_digits_not_flagged_but_tone_diff_caught() -> None:
+    cfg = PipelineConfig().phase1.cpu_triage
+
+    digits_html = (
+        '<div data-bbox="50 50 950 120" data-label="Text">'
+        "<p>กำหนดยื่นข้อเสนอวันที่ ๒๑ สิงหาคม ๒๕๖๙</p>"
+        "</div>"
+    )
+    digits_blocks = parse_chandra_layout_html(digits_html, page_num=1, page_width=1000, page_height=1000)
+    res_digits = triage_page(
+        page_num=1,
+        blocks=digits_blocks,
+        model2_plain_text="กำหนดยื่นข้อเสนอวันที่ 21 สิงหาคม 2569",
+        config=cfg,
+        rag_plugin=None,
+    )
+    assert res_digits.flagged_blocks == []
+
+    tone_html = (
+        '<div data-bbox="50 150 950 220" data-label="Text">'
+        "<p>ผู้ยื่นขอเสนอต้องรับรองสำเนาถูกต้อง</p>"
+        "</div>"
+    )
+    tone_blocks = parse_chandra_layout_html(tone_html, page_num=1, page_width=1000, page_height=1000)
+    res_tone = triage_page(
+        page_num=1,
+        blocks=tone_blocks,
+        model2_plain_text="ผู้ยื่นข้อเสนอต้องรับรองสำเนาถูกต้อง",
+        config=cfg,
+        rag_plugin=None,
+    )
+    issues = {iss for fl in res_tone.flagged_blocks for iss in fl.issues}
+    assert "THAI_DIACRITIC_DIFF" in issues
+
+
+def test_triage_procurement_url_ebidding_not_flagged_as_rag_anomaly(tmp_path: Path) -> None:
+    rag_settings = RAGSettings.for_workspace(tmp_path)
+    rag_plugin = GroundedCorrectionPlugin(settings=rag_settings)
+    cfg = PipelineConfig().phase1.cpu_triage
+
+    clause = (
+        "ด้วยกรมปศุสัตว์ มีความประสงค์จะประกวดราคาซื้อครุภัณฑ์วิทยาศาสตร์ "
+        "ด้วยวิธีประกวดราคาอิเล็กทรอนิกส์ (e-bidding) ผู้ยื่นข้อเสนอสามารถดูรายละเอียดได้ที่ "
+        "https://qcontrol.dld.go.th หรือ www.gprocurement.go.th ภายในวันที่ ๒๒ สิงหาคม ๒๕๖๙"
+    )
+    raw_html = f'<div data-bbox="50 50 950 180" data-label="Text"><p>{clause}</p></div>'
+    blocks = parse_chandra_layout_html(raw_html, page_num=1, page_width=1000, page_height=1000)
+    res = triage_page(
+        page_num=1,
+        blocks=blocks,
+        model2_plain_text=clause,
+        config=cfg,
+        rag_plugin=rag_plugin,
+    )
+    assert res.flagged_blocks == []
+
+    iso_clause = "ปฏิบัติตามมาตรฐาน ISO/IEC 17025 ภายในวันที่ 22"
+    iso_html = f'<div data-bbox="50 50 950 120" data-label="Text"><p>{iso_clause}</p></div>'
+    iso_blocks = parse_chandra_layout_html(iso_html, page_num=1, page_width=1000, page_height=1000)
+    res_iso = triage_page(
+        page_num=1,
+        blocks=iso_blocks,
+        model2_plain_text=iso_clause,
+        config=cfg,
+        rag_plugin=rag_plugin,
+    )
+    for fl in res_iso.flagged_blocks:
+        for cand in fl.details.get("rag_candidates", []):
+            assert "cas_no" not in str(cand.get("via", "")).lower()

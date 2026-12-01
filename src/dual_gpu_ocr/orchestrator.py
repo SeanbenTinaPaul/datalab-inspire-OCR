@@ -576,6 +576,10 @@ class DualGPUOrchestrator:
             "peak_vram_gib": {
                 "phase1_model1_chandra": max((r.peak_vram_gib for r in m1_results), default=0.0),
                 "phase1_model2_typhoon": max((r.peak_vram_gib for r in m2_results), default=0.0),
+                **{
+                    f"phase2_{cname}": max((o.peak_vram_gib for o in outs), default=0.0)
+                    for cname, outs in cand_outcomes.items()
+                },
             },
             "phase1_stats": {
                 "chandra_total_blocks": sum(len(v) for v in page_blocks_map.values()),

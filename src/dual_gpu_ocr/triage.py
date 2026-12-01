@@ -22,11 +22,26 @@ from rag_correction_plug.ingest.normalizer import detect_numeral_style, normaliz
 
 _NUM_TOKEN_RE = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
 _THAI_CONSONANT_ONLY_RE = re.compile(r"[ก-ฮ]+")
-_THAI_FULL_RE = re.compile(r"[ก-๛]+")
+# Exclude Thai digits (\u0e50-\u0e59) so ๒๑ vs 21 only triggers NUMERIC_DIFF, not THAI_DIACRITIC_DIFF.
+_THAI_FULL_RE = re.compile(r"[\u0e01-\u0e2e\u0e30-\u0e3a\u0e40-\u0e4e]+")
 _PAGE_NO_ONLY_RE = re.compile(r"^(?:หน้า\s*)?\d+\s*(?:/\s*\d+|จาก\s*\d+)?$|^-\s*\d+\s*-$")
+_URL_OR_PROCURE_NOISE_RE = re.compile(r"(?:https?://\S+|www\.\S+|\be-?bidding\b)", re.IGNORECASE)
+_CAS_PATTERN_RE = re.compile(r"\b\d{2,7}-\d{2}-\d\b")
+_THAI_CHEM_TRIGGER_RE = re.compile(
+    r"(?:กรด|ด่าง|สารเคมี|สารละลาย|สารมาตรฐาน|โลหะหนัก|ตะกั่ว|ปรอท|แคดเมียม|สารหนู|"
+    r"ไนเตรต|ซัลเฟต|คลอไรด์|ฟอสเฟต|แอมโมเนีย|ไนโตรเจน|เมทานอล|เอทานอล|อะซิโตไนไตรล์|"
+    r"เมลามีน|ฟอร์มาลดีไฮด์|ไซยาไนด์|ฟอร์มาลิน)"
+)
 _CHEM_TRIGGER_RE = re.compile(
-    r"(?:\bCAS\b|\d{2,7}-\d{2}-\d|ISO\s*/\s*IEC|\b(?:HPLC|UHPLC|LC[\s/-]?MS|GC[\s/-]?MS|ICP|ppm|ppb|mg/L|µg/L|mg/kg|µg/kg|AR\s*grade|pH)\b"
-    r"|[A-Za-z]{4,}|กรด|ด่าง|สารเคมี|สารละลาย|โลหะหนัก|ตะกั่ว|ปรอท|แคดเมียม|สารหนู|ไนเตรต|ซัลเฟต|คลอไรด์|เมทานอล|เอทานอล|อะซิโตไนไตรล์|เมลามีน|ฟอร์มาลดีไฮด์)",
+    r"(?:\bCAS\b|\d{2,7}-\d{2}-\d|ISO\s*/\s*IEC|"
+    r"\b(?:HPLC|UHPLC|LC[\s/-]?MS|GC[\s/-]?MS|ICP(?:-[A-Z]+)?|FTIR|AOAC|APHA|EPA|ASTM|USP|"
+    r"ppm|ppb|ppt|mg/L|µg/L|ug/L|ng/mL|mg/kg|µg/kg|ug/kg|mol/L|AR\s*grade|HPLC\s*grade|pH)\b|"
+    r"\b[A-Za-z0-9-]{3,}(?:itr[1il]le|itrile|phenol|benzene|toluene|methanol|ethanol|acetone|"
+    r"hexane|formalin|amide|amine|azole|oxide|acid|sulfate|sulphate|nitrate|chloride|"
+    r"bromide|phosphate|acetate|carbonate|cyanide|ium|ate|ide|anol)\b|"
+    r"กรด|ด่าง|สารเคมี|สารละลาย|สารมาตรฐาน|โลหะหนัก|ตะกั่ว|ปรอท|แคดเมียม|สารหนู|"
+    r"ไนเตรต|ซัลเฟต|คลอไรด์|ฟอสเฟต|แอมโมเนีย|ไนโตรเจน|เมทานอล|เอทานอล|อะซิโตไนไตรล์|"
+    r"เมลามีน|ฟอร์มาลดีไฮด์|ไซยาไนด์|ฟอร์มาลิน)",
     re.IGNORECASE,
 )
 _TOTAL_ROW_RE = re.compile(
@@ -93,17 +108,21 @@ def _expand_to_word_bounds(text: str, start: int, end: int) -> str:
 
 def _thai_diacritic_mismatch(m1_text: str, m2_text: str) -> bool:
     """Detect differing Thai tone marks/vowels when consonants are nearly identical."""
-    m1_full = "".join(_THAI_FULL_RE.findall(m1_text))
-    m2_full = "".join(_THAI_FULL_RE.findall(m2_text))
-    if len(m1_full) < 6 or len(m2_full) < 6:
+    m1_norm = normalize_chem_thai_text(m1_text or "", preserve_thai_digits=False)
+    m2_norm = normalize_chem_thai_text(m2_text or "", preserve_thai_digits=False)
+    m1_full = "".join(_THAI_FULL_RE.findall(m1_norm))
+    m2_full = "".join(_THAI_FULL_RE.findall(m2_norm))
+    if len(m1_full) < 6 or len(m2_full) < 6 or m1_full == m2_full:
         return False
-    m1_cons = "".join(_THAI_CONSONANT_ONLY_RE.findall(m1_text))
-    m2_cons = "".join(_THAI_CONSONANT_ONLY_RE.findall(m2_text))
+    m1_cons = "".join(_THAI_CONSONANT_ONLY_RE.findall(m1_norm))
+    m2_cons = "".join(_THAI_CONSONANT_ONLY_RE.findall(m2_norm))
     if not m1_cons or not m2_cons:
         return False
     cons_sim = fuzz.ratio(m1_cons, m2_cons)
     full_sim = fuzz.ratio(m1_full, m2_full)
-    return cons_sim >= 96.0 and full_sim < 97.5 and m1_full != m2_full
+    # Require full-character similarity to trail consonant similarity so a single swapped/dropped
+    # tone mark in long Thai clauses is caught while isolated consonant diffs are handled elsewhere.
+    return cons_sim >= 96.0 and (full_sim + 0.3) < cons_sim
 
 
 def _parse_cell_float(cell_text: str) -> float | None:
@@ -363,26 +382,40 @@ def triage_page(
                 details["table_math_errors"] = math_errs
 
         # 4. RAG fuzzy glossary anomaly band [55, 98]
-        if config.enable_rag_fuzzy_anomaly_check and rag_plugin is not None and _CHEM_TRIGGER_RE.search(blk.text):
-            ents = rag_plugin.chem_store.lookup(
-                blk.text,
-                top_k=3,
-                score_cutoff=band_low,
-            )
-            if ents:
-                top_score = float(ents[0].match_score)
-                if band_low <= top_score <= band_high:
-                    issues.append("RAG_FUZZY_ANOMALY")
-                    details["rag_candidates"] = [
-                        {
-                            "chem_id": e.chem_id,
-                            "canonical_name": e.canonical_name,
-                            "cas_no": e.cas_no,
-                            "score": e.match_score,
-                            "via": e.matched_via,
-                        }
-                        for e in ents
-                    ]
+        if config.enable_rag_fuzzy_anomaly_check and rag_plugin is not None:
+            rag_query_text = re.sub(r"\s+", " ", _URL_OR_PROCURE_NOISE_RE.sub(" ", blk.text)).strip()
+            if rag_query_text and _CHEM_TRIGGER_RE.search(rag_query_text):
+                has_cas_pattern = bool(_CAS_PATTERN_RE.search(rag_query_text))
+                has_thai_chem = bool(_THAI_CHEM_TRIGGER_RE.search(rag_query_text))
+                raw_ents = rag_plugin.chem_store.lookup(
+                    rag_query_text,
+                    top_k=3,
+                    score_cutoff=band_low,
+                )
+                ents = [
+                    e
+                    for e in raw_ents
+                    if not ("cas_no" in str(e.matched_via).lower() and not has_cas_pattern)
+                    and not (
+                        str(e.matched_via) == "rapidfuzz:thai_standard_name"
+                        and float(e.match_score) < 75.0
+                        and not has_thai_chem
+                    )
+                ]
+                if ents:
+                    top_score = float(ents[0].match_score)
+                    if band_low <= top_score <= band_high:
+                        issues.append("RAG_FUZZY_ANOMALY")
+                        details["rag_candidates"] = [
+                            {
+                                "chem_id": e.chem_id,
+                                "canonical_name": e.canonical_name,
+                                "cas_no": e.cas_no,
+                                "score": e.match_score,
+                                "via": e.matched_via,
+                            }
+                            for e in ents
+                        ]
 
         # 5. Optional DistilBERT OCR error detector on CPU
         if error_detector is not None and error_detector.is_available():

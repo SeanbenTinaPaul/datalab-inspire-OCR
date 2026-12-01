@@ -8,6 +8,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import time
@@ -19,6 +20,20 @@ from PIL import Image
 from pydantic import BaseModel, Field
 
 from dual_gpu_ocr.config import ModelInventory, PipelineConfig, ProfileName
+
+
+def _pick_free_loopback_port(preferred_port: int, host: str = "127.0.0.1") -> int:
+    """Return ``preferred_port`` if currently bindable on ``host``, else an OS-assigned free port."""
+    family = socket.AF_INET6 if ":" in host else socket.AF_INET
+    candidates = (preferred_port, 0) if preferred_port > 0 else (0,)
+    for candidate in candidates:
+        with socket.socket(family, socket.SOCK_STREAM) as sock:
+            try:
+                sock.bind((host, candidate))
+                return int(sock.getsockname()[1])
+            except OSError:
+                continue
+    return preferred_port
 from dual_gpu_ocr.pdf_render import RenderedPage, upscale_min_long
 from dual_gpu_ocr.typhoon_parser import (
     TYPHOON_V2_PROMPT,
@@ -63,6 +78,7 @@ class RepairCandidateOutcome(BaseModel):
     confidence_flag: str = "NO_EVIDENCE"
     requires_human_review: bool = True
     parse_ok: bool = False
+    peak_vram_gib: float = 0.0
     elapsed_s: float = 0.0
     error: str | None = None
 
@@ -208,6 +224,7 @@ class LlamaServerHandle:
 
     def __enter__(self) -> "LlamaServerHandle":
         self.log_path.parent.mkdir(parents=True, exist_ok=True)
+        self.port = _pick_free_loopback_port(self.port, self.host)
         cmd = [
             str(self.server_bin),
             "-m",
@@ -523,8 +540,8 @@ class RealGPUOCRBackendRunner:
             kv_type,
             "-ctv",
             kv_type,
-            "--chat-template-kwargs",
-            '{"enable_thinking":false}',
+            "--reasoning",
+            "off",
         ]
         outcomes: list[RepairCandidateOutcome] = []
         with LlamaServerHandle(
@@ -535,6 +552,7 @@ class RealGPUOCRBackendRunner:
             log_path=log_dir / f"phase2_{candidate_name}_llama_server.log",
             extra_args=extra_args,
         ) as srv:
+            peak_vram = query_nvidia_smi_vram()[0]
             with httpx.Client(timeout=180.0) as client:
                 for task in tasks:
                     t0 = time.perf_counter()
@@ -579,6 +597,7 @@ class RealGPUOCRBackendRunner:
                             payload_obj = {**base_payload, "response_format": {"type": "json_object"}}
                             resp = client.post(f"{srv.base_url}/chat/completions", json=payload_obj)
                         resp.raise_for_status()
+                        peak_vram = max(peak_vram, query_nvidia_smi_vram()[0])
                         raw_content = str(resp.json()["choices"][0]["message"]["content"])
                         json_text = _extract_json_object_text(raw_content)
                         parsed = CorrectedBlock.model_validate_json(json_text)
@@ -594,11 +613,13 @@ class RealGPUOCRBackendRunner:
                                 confidence_flag=parsed.confidence_flag,
                                 requires_human_review=parsed.requires_human_review,
                                 parse_ok=True,
+                                peak_vram_gib=peak_vram,
                                 elapsed_s=round(time.perf_counter() - t0, 3),
                             )
                         )
                         continue
                     except Exception as exc:
+                        peak_vram = max(peak_vram, query_nvidia_smi_vram()[0])
                         err_msg = str(exc)
 
                     outcomes.append(
@@ -610,6 +631,7 @@ class RealGPUOCRBackendRunner:
                             confidence_flag="LOW",
                             requires_human_review=True,
                             parse_ok=False,
+                            peak_vram_gib=peak_vram,
                             elapsed_s=round(time.perf_counter() - t0, 3),
                             error=err_msg,
                         )
@@ -674,8 +696,8 @@ class RealGPUOCRBackendRunner:
                 "16384",
                 "--image-min-tokens",
                 "64",
-                "--chat-template-kwargs",
-                '{"enable_thinking":false}',
+                "--reasoning",
+                "off",
                 "-ngl",
                 "999",
                 "-fa",
