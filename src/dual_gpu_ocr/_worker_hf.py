@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -12,8 +13,17 @@ from typing import Any
 from PIL import Image
 
 from dual_gpu_ocr.chandra_parser import CHANDRA_OCR_LAYOUT_PROMPT
+from dual_gpu_ocr.checkpoint import atomic_copy_file
 from dual_gpu_ocr.pdf_render import scale_to_fit_chandra, upscale_min_long
 from dual_gpu_ocr.typhoon_parser import TYPHOON_V2_PROMPT
+
+
+def _write_jsonl_record(fh: Any, rec: dict[str, Any], out_path: Path, sync_copy: str) -> None:
+    fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    fh.flush()
+    os.fsync(fh.fileno())
+    if sync_copy and not atomic_copy_file(out_path, Path(sync_copy)):
+        print(f"[worker-hf] warning: failed atomic sync to {sync_copy}", file=sys.stderr, flush=True)
 
 
 def _pick_cuda_dtype(torch_mod: Any, requested: str = "auto") -> Any:
@@ -67,6 +77,8 @@ def _build_eos_ids(model: Any, processor: Any) -> list[int] | int | None:
 
 def _run_chandra_task(args: argparse.Namespace) -> None:
     manifest = json.loads(Path(args.input_manifest).read_text(encoding="utf-8"))
+    if not manifest:
+        return
     t_load0 = time.perf_counter()
     torch, model, processor = _load_vlm_hf(args.model_path, args.dtype)
     eos_ids = _build_eos_ids(model, processor)
@@ -77,8 +89,10 @@ def _run_chandra_task(args: argparse.Namespace) -> None:
 
     out_path = Path(args.output_jsonl)
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    mode = "a" if getattr(args, "append", False) else "w"
+    sync_copy = str(getattr(args, "sync_copy", "") or "").strip()
 
-    with out_path.open("w", encoding="utf-8") as fh:
+    with out_path.open(mode, encoding="utf-8") as fh:
         for item in manifest:
             pnum = int(item["page_num"])
             img = scale_to_fit_chandra(Image.open(item["image_path"]).convert("RGB"))
@@ -125,8 +139,7 @@ def _run_chandra_task(args: argparse.Namespace) -> None:
                 "load_s": load_s,
                 "peak_vram_gib": peak_gib,
             }
-            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-            fh.flush()
+            _write_jsonl_record(fh, rec, out_path, sync_copy)
             print(f"[chandra-hf] page {pnum}: {rec['token_count']} toks in {elapsed}s (peak {peak_gib} GiB)", flush=True)
 
 
@@ -152,6 +165,8 @@ def _apply_template_no_thinking(processor: Any, conv: list[dict[str, Any]]) -> A
 
 def _run_typhoon_ocr2_task(args: argparse.Namespace) -> None:
     manifest = json.loads(Path(args.input_manifest).read_text(encoding="utf-8"))
+    if not manifest:
+        return
     t_load0 = time.perf_counter()
     torch, model, processor = _load_vlm_hf(args.model_path, args.dtype)
     eos_ids = _build_eos_ids(model, processor)
@@ -162,8 +177,10 @@ def _run_typhoon_ocr2_task(args: argparse.Namespace) -> None:
 
     out_path = Path(args.output_jsonl)
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    mode = "a" if getattr(args, "append", False) else "w"
+    sync_copy = str(getattr(args, "sync_copy", "") or "").strip()
 
-    with out_path.open("w", encoding="utf-8") as fh:
+    with out_path.open(mode, encoding="utf-8") as fh:
         for item in manifest:
             pnum = int(item["page_num"])
             img = upscale_min_long(Image.open(item["image_path"]).convert("RGB"), min_long=1600)
@@ -203,13 +220,14 @@ def _run_typhoon_ocr2_task(args: argparse.Namespace) -> None:
                 "load_s": load_s,
                 "peak_vram_gib": peak_gib,
             }
-            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-            fh.flush()
+            _write_jsonl_record(fh, rec, out_path, sync_copy)
             print(f"[typhoon2-hf] page {pnum}: {rec['token_count']} toks in {elapsed}s (peak {peak_gib} GiB)", flush=True)
 
 
 def _run_typhoon_vqa_task(args: argparse.Namespace) -> None:
     manifest = json.loads(Path(args.input_manifest).read_text(encoding="utf-8"))
+    if not manifest:
+        return
     torch, model, processor = _load_vlm_hf(args.model_path, args.dtype)
     eos_ids = _build_eos_ids(model, processor)
 
@@ -218,8 +236,10 @@ def _run_typhoon_vqa_task(args: argparse.Namespace) -> None:
 
     out_path = Path(args.output_jsonl)
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    mode = "a" if getattr(args, "append", False) else "w"
+    sync_copy = str(getattr(args, "sync_copy", "") or "").strip()
 
-    with out_path.open("w", encoding="utf-8") as fh:
+    with out_path.open(mode, encoding="utf-8") as fh:
         for item in manifest:
             img = upscale_min_long(Image.open(item["crop_path"]).convert("RGB"), min_long=800)
             conv = [
@@ -256,8 +276,7 @@ def _run_typhoon_vqa_task(args: argparse.Namespace) -> None:
                 "elapsed_s": elapsed,
                 "peak_vram_gib": peak_gib,
             }
-            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-            fh.flush()
+            _write_jsonl_record(fh, rec, out_path, sync_copy)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -268,6 +287,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output-jsonl", required=True)
     parser.add_argument("--dtype", choices=["auto", "bfloat16", "float16"], default="auto")
     parser.add_argument("--max-new-tokens", type=int, default=8192)
+    parser.add_argument("--append", action="store_true", help="Append records instead of truncating output JSONL")
+    parser.add_argument("--sync-copy", default="", help="Optional atomic mirror target path updated after each item")
     args = parser.parse_args(argv)
 
     if args.task == "chandra":

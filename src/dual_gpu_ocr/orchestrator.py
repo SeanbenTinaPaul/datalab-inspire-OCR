@@ -13,6 +13,8 @@ from pydantic import BaseModel, Field
 
 from chem_rag_builder.chem_miner import extract_cas_candidates
 from dual_gpu_ocr.backends import (
+    Model1PageResult,
+    Model2PageResult,
     OCRBackendRunner,
     RealGPUOCRBackendRunner,
     RepairCandidateOutcome,
@@ -30,6 +32,15 @@ from dual_gpu_ocr.chandra_parser import (
     render_page_markdown,
     render_page_with_crops_markdown,
 )
+from dual_gpu_ocr.checkpoint import (
+    PHASE1_M1_FILE,
+    PHASE1_M2_FILE,
+    PHASE2_REVERIFY_FILE,
+    CheckpointStore,
+    phase2_candidate_filename,
+    repair_task_key,
+    reverify_task_key,
+)
 from dual_gpu_ocr.config import (
     ModelInventory,
     PipelineConfig,
@@ -43,6 +54,11 @@ from dual_gpu_ocr.triage import (
     OptionalOCRErrorDetector,
     append_ledger_records,
     triage_page,
+)
+from dual_gpu_ocr.typhoon_parser import (
+    detect_repeat_token,
+    parse_typhoon_elements,
+    typhoon_elements_to_plain_text,
 )
 from rag_correction_plug.plug_api import GroundedCorrectionPlugin
 from rag_correction_plug.runtime import RAGSettings, load_settings
@@ -102,6 +118,26 @@ class DualGPUOrchestrator:
             self._rag_plugin = GroundedCorrectionPlugin(settings=self.rag_settings)
         return self._rag_plugin
 
+    def _hydrate_m2_result(self, row: dict[str, Any]) -> Model2PageResult:
+        if "plain_text" in row:
+            return Model2PageResult.model_validate(row)
+        raw_text = str(row.get("raw_text") or "")
+        m2_cfg = self.config.phase1.model2_blind_verifier.primary
+        keep_hf = self.config.output_format.markdown_html_rules.keep_header_footer
+        elements, truncated = parse_typhoon_elements(raw_text)
+        loop_hit = detect_repeat_token(raw_text) if m2_cfg.loop_guard_enabled else False
+        plain = typhoon_elements_to_plain_text(elements, raw_fallback=raw_text, keep_header_footer=keep_hf)
+        return Model2PageResult(
+            page_num=int(row["page_num"]),
+            raw_text=raw_text,
+            plain_text=plain,
+            elements=elements,
+            recovered_truncated=truncated,
+            repetition_loop_detected=loop_hit,
+            elapsed_s=float(row.get("elapsed_s") or 0.0),
+            peak_vram_gib=float(row.get("peak_vram_gib") or 0.0),
+        )
+
     def run(
         self,
         pdf_path: str | Path,
@@ -111,6 +147,8 @@ class DualGPUOrchestrator:
         page_range: str | None = None,
         ab_test: bool | None = None,
         skip_phase2: bool = False,
+        resume: bool = False,
+        checkpoint_sync_dir: str | Path | None = None,
     ) -> PipelineRunResult:
         t_start = time.perf_counter()
         src_pdf = Path(pdf_path).resolve()
@@ -142,28 +180,138 @@ class DualGPUOrchestrator:
         use_ab = self.config.phase2.gpu0_repair_server.ab_test_enabled if ab_test is None else ab_test
         rules = out_cfg.markdown_html_rules
 
+        sync_dir_path = Path(checkpoint_sync_dir).resolve() if checkpoint_sync_dir else None
+        ckpt_store = CheckpointStore(out_root, enabled=resume, sync_dir=sync_dir_path)
+        if resume:
+            ckpt_store.pull_from_sync(legacy_chandra_paths=[work_dir / "chandra_results.jsonl"])
+            ckpt_store.validate_or_write_meta(
+                pdf_name=src_pdf.name,
+                pdf_size=src_pdf.stat().st_size,
+                dpi=render_dpi,
+                page_range=page_range,
+            )
+
+        set_ckpt = getattr(self.backend, "set_checkpoint_store", None)
+        if callable(set_ckpt):
+            set_ckpt(ckpt_store if resume else None)
+
+        try:
+            return self._run_pipeline_stages(
+                t_start=t_start,
+                src_pdf=src_pdf,
+                doc_stem=doc_stem,
+                out_cfg=out_cfg,
+                out_root=out_root,
+                crops_dir=crops_dir,
+                work_dir=work_dir,
+                pages_dir=pages_dir,
+                logs_dir=logs_dir,
+                md_path=md_path,
+                html_path=html_path,
+                with_crops_path=with_crops_path,
+                json_path=json_path,
+                perf_path=perf_path,
+                ledger_path=ledger_path,
+                render_dpi=render_dpi,
+                page_range=page_range,
+                use_ab=use_ab,
+                rules=rules,
+                skip_phase2=skip_phase2,
+                resume=resume,
+                ckpt_store=ckpt_store,
+            )
+        finally:
+            if callable(set_ckpt):
+                set_ckpt(None)
+
+    def _run_pipeline_stages(
+        self,
+        *,
+        t_start: float,
+        src_pdf: Path,
+        doc_stem: str,
+        out_cfg: Any,
+        out_root: Path,
+        crops_dir: Path,
+        work_dir: Path,
+        pages_dir: Path,
+        logs_dir: Path,
+        md_path: Path,
+        html_path: Path,
+        with_crops_path: Path,
+        json_path: Path,
+        perf_path: Path,
+        ledger_path: Path,
+        render_dpi: int,
+        page_range: str | None,
+        use_ab: bool,
+        rules: Any,
+        skip_phase2: bool,
+        resume: bool,
+        ckpt_store: CheckpointStore,
+    ) -> PipelineRunResult:
         # Stage 0: Render PDF pages once on CPU (0 VRAM)
         t_r0 = time.perf_counter()
         rendered_pages: list[RenderedPage] = render_pdf_pages(
-            src_pdf, pages_dir, dpi=render_dpi, page_range=page_range
+            src_pdf, pages_dir, dpi=render_dpi, page_range=page_range, reuse_existing=resume
         )
         render_s = round(time.perf_counter() - t_r0, 3)
 
         # Stage 1A: Phase-1 Model 1 (Chandra-OCR-2, sole layout authority, isolated OS process)
+        m1_cached_raw = ckpt_store.load_keyed(PHASE1_M1_FILE, "page_num") if resume else {}
+        m1_by_page: dict[int, Model1PageResult] = {}
+        m1_pending_pages: list[RenderedPage] = []
+        for p in rendered_pages:
+            cached_row = m1_cached_raw.get(str(p.page_num))
+            if cached_row is not None:
+                m1_by_page[p.page_num] = Model1PageResult.model_validate(cached_row)
+            else:
+                m1_pending_pages.append(p)
+        m1_reused_count = len(m1_by_page)
+
         t_m1_0 = time.perf_counter()
-        m1_results = self.backend.run_phase1_model1(
-            rendered_pages, self.inventory, self.config, work_dir, logs_dir
-        )
+        if m1_pending_pages:
+            m1_new = self.backend.run_phase1_model1(
+                m1_pending_pages, self.inventory, self.config, work_dir, logs_dir
+            )
+            if resume:
+                existing_m1_keys = set(ckpt_store.load_keyed(PHASE1_M1_FILE, "page_num").keys())
+                for r in m1_new:
+                    if str(r.page_num) not in existing_m1_keys:
+                        ckpt_store.append_record(PHASE1_M1_FILE, r.model_dump())
+                        existing_m1_keys.add(str(r.page_num))
+            for r in m1_new:
+                m1_by_page[r.page_num] = r
         m1_s = round(time.perf_counter() - t_m1_0, 3)
-        m1_by_page = {r.page_num: r for r in m1_results}
+        m1_results = [m1_by_page[p.page_num] for p in rendered_pages if p.page_num in m1_by_page]
 
         # Stage 1B: Phase-1 Model 2 (Blind Typhoon OCR V2 2B)
+        m2_cached_raw = ckpt_store.load_keyed(PHASE1_M2_FILE, "page_num") if resume else {}
+        m2_by_page: dict[int, Model2PageResult] = {}
+        m2_pending_pages: list[RenderedPage] = []
+        for p in rendered_pages:
+            cached_row = m2_cached_raw.get(str(p.page_num))
+            if cached_row is not None:
+                m2_by_page[p.page_num] = self._hydrate_m2_result(cached_row)
+            else:
+                m2_pending_pages.append(p)
+        m2_reused_count = len(m2_by_page)
+
         t_m2_0 = time.perf_counter()
-        m2_results = self.backend.run_phase1_model2(
-            rendered_pages, self.inventory, self.config, work_dir, logs_dir
-        )
+        if m2_pending_pages:
+            m2_new = self.backend.run_phase1_model2(
+                m2_pending_pages, self.inventory, self.config, work_dir, logs_dir
+            )
+            if resume:
+                existing_m2_keys = set(ckpt_store.load_keyed(PHASE1_M2_FILE, "page_num").keys())
+                for r in m2_new:
+                    if str(r.page_num) not in existing_m2_keys:
+                        ckpt_store.append_record(PHASE1_M2_FILE, r.model_dump())
+                        existing_m2_keys.add(str(r.page_num))
+            for r in m2_new:
+                m2_by_page[r.page_num] = r
         m2_s = round(time.perf_counter() - t_m2_0, 3)
-        m2_by_page = {r.page_num: r for r in m2_results}
+        m2_results = [m2_by_page[p.page_num] for p in rendered_pages if p.page_num in m2_by_page]
 
         # Stage 1C: CPU Alignment & Deterministic Triage (0 VRAM)
         t_tri0 = time.perf_counter()
@@ -307,12 +455,40 @@ class DualGPUOrchestrator:
 
         cand_outcomes: dict[str, list[RepairCandidateOutcome]] = {}
         cand_timings: dict[str, float] = {}
+        phase2_reused_counts: dict[str, int] = {}
         for cname, mpath, mmpath in candidate_specs:
+            ckpt_file = phase2_candidate_filename(cname)
+            cached_raw = ckpt_store.load_keyed(ckpt_file, "task_key") if resume else {}
+            by_key: dict[str, RepairCandidateOutcome] = {}
+            pending_tasks: list[dict[str, Any]] = []
+            for task in repair_tasks:
+                tkey = repair_task_key(int(task["page_num"]), str(task["block_id"]))
+                if tkey in cached_raw:
+                    out_item = RepairCandidateOutcome.model_validate(cached_raw[tkey])
+                    if out_item.parse_ok:
+                        by_key[tkey] = out_item
+                        continue
+                pending_tasks.append(task)
+            phase2_reused_counts[cname] = len(by_key)
+
             tc0 = time.perf_counter()
-            cand_outcomes[cname] = self.backend.run_phase2_candidate(
-                cname, mpath, mmpath, repair_tasks, self.config, logs_dir
-            )
+            if pending_tasks:
+                new_outs = self.backend.run_phase2_candidate(
+                    cname, mpath, mmpath, pending_tasks, self.config, logs_dir
+                )
+                existing_keys = (
+                    set(ckpt_store.load_keyed(ckpt_file, "task_key").keys()) if resume else set()
+                )
+                for task, out_item in zip(pending_tasks, new_outs):
+                    tkey = repair_task_key(int(task["page_num"]), str(task["block_id"]))
+                    by_key[tkey] = out_item
+                    if resume and out_item.parse_ok and tkey not in existing_keys:
+                        ckpt_store.append_record(ckpt_file, {"task_key": tkey, **out_item.model_dump()})
+                        existing_keys.add(tkey)
             cand_timings[cname] = round(time.perf_counter() - tc0, 3)
+            cand_outcomes[cname] = [
+                by_key[repair_task_key(int(t["page_num"]), str(t["block_id"]))] for t in repair_tasks
+            ]
 
         # Select primary repaired candidate per block & run closed-loop re-verification
         reverify_tasks: list[dict[str, Any]] = []
@@ -330,22 +506,58 @@ class DualGPUOrchestrator:
                 elif best_out is None:
                     best_name, best_out = cname, out_item
             nominated.append((best_name, best_out))
+            rep_txt = best_out.corrected_text if best_out else task["raw_text"]
             reverify_tasks.append(
                 {
                     **task,
-                    "repaired_text": best_out.corrected_text if best_out else task["raw_text"],
+                    "repaired_text": rep_txt,
+                    "reverify_key": reverify_task_key(
+                        int(task["page_num"]), str(task["block_id"]), best_name, rep_txt
+                    ),
                 }
             )
 
-        t_rev0 = time.perf_counter()
-        reverify_outcomes: list[ReverifyOutcome] = (
-            self.backend.run_closed_loop_reverify(
-                reverify_tasks, self.inventory, self.config, work_dir, logs_dir
-            )
-            if (not skip_phase2 and reverify_tasks and self.config.phase2.gpu1_closed_loop_reverify.enabled)
-            else []
-        )
-        reverify_s = round(time.perf_counter() - t_rev0, 3)
+        rev_reused_count = 0
+        reverify_outcomes: list[ReverifyOutcome] = []
+        if not skip_phase2 and reverify_tasks and self.config.phase2.gpu1_closed_loop_reverify.enabled:
+            rev_cached = ckpt_store.load_keyed(PHASE2_REVERIFY_FILE, "task_key") if resume else {}
+            rev_by_key: dict[str, ReverifyOutcome] = {}
+            rev_pending: list[dict[str, Any]] = []
+            for task in reverify_tasks:
+                rkey = str(task["reverify_key"])
+                if rkey in rev_cached:
+                    rev_by_key[rkey] = ReverifyOutcome.model_validate(rev_cached[rkey])
+                else:
+                    rev_pending.append(task)
+            rev_reused_count = len(rev_by_key)
+
+            t_rev0 = time.perf_counter()
+            if rev_pending:
+                rev_new = self.backend.run_closed_loop_reverify(
+                    rev_pending, self.inventory, self.config, work_dir, logs_dir
+                )
+                existing_rev_keys = (
+                    set(ckpt_store.load_keyed(PHASE2_REVERIFY_FILE, "task_key").keys())
+                    if resume
+                    else set()
+                )
+                for task, rev_out in zip(rev_pending, rev_new):
+                    rkey = str(task["reverify_key"])
+                    rev_by_key[rkey] = rev_out
+                    if (
+                        resume
+                        and not rev_out.reason.startswith("reverify_error:")
+                        and rev_out.verifier_name != "none"
+                        and rkey not in existing_rev_keys
+                    ):
+                        ckpt_store.append_record(
+                            PHASE2_REVERIFY_FILE, {"task_key": rkey, **rev_out.model_dump()}
+                        )
+                        existing_rev_keys.add(rkey)
+            reverify_s = round(time.perf_counter() - t_rev0, 3)
+            reverify_outcomes = [rev_by_key[str(t["reverify_key"])] for t in reverify_tasks]
+        else:
+            reverify_s = 0.0
 
         repair_results_out: list[dict[str, Any]] = []
         accepted_repairs_by_page: dict[int, dict[str, str]] = {}
@@ -591,6 +803,13 @@ class DualGPUOrchestrator:
                 "issue_counts": triage_issue_totals,
             },
             "phase2_ab_summary": ab_summary,
+            "resumed_from_checkpoint": resume,
+            "resume_stats": {
+                "m1_reused": m1_reused_count,
+                "m2_reused": m2_reused_count,
+                "phase2_reused": phase2_reused_counts,
+                "reverify_reused": rev_reused_count,
+            },
             "review_summary": doc_json["review_summary"],
             "inventory": self.inventory.summary_dict(),
         }

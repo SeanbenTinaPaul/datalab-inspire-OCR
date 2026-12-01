@@ -19,6 +19,15 @@ import httpx
 from PIL import Image
 from pydantic import BaseModel, Field
 
+from dual_gpu_ocr.checkpoint import (
+    PHASE1_M1_FILE,
+    PHASE1_M2_FILE,
+    PHASE2_REVERIFY_FILE,
+    CheckpointStore,
+    phase2_candidate_filename,
+    read_jsonl_tolerant,
+    repair_task_key,
+)
 from dual_gpu_ocr.config import ModelInventory, PipelineConfig, ProfileName
 
 
@@ -302,12 +311,18 @@ def _run_hf_subprocess(
     log_path: Path,
     dtype: str = "auto",
     max_new_tokens: int = 8192,
+    output_jsonl: Path | None = None,
+    append: bool = False,
+    sync_copy: Path | None = None,
 ) -> list[dict[str, Any]]:
     """Run an isolated HF CUDA worker subprocess and stream its output to `log_path`."""
+    if not manifest:
+        return []
     work_dir.mkdir(parents=True, exist_ok=True)
     log_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path = work_dir / f"{task}_manifest.json"
-    output_jsonl = work_dir / f"{task}_results.jsonl"
+    output_jsonl_path = output_jsonl or (work_dir / f"{task}_results.jsonl")
+    output_jsonl_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
 
     cmd = [
@@ -321,12 +336,17 @@ def _run_hf_subprocess(
         "--input-manifest",
         str(manifest_path),
         "--output-jsonl",
-        str(output_jsonl),
+        str(output_jsonl_path),
         "--dtype",
         dtype,
         "--max-new-tokens",
         str(max_new_tokens),
     ]
+    if append:
+        cmd.append("--append")
+    if sync_copy is not None:
+        cmd.extend(["--sync-copy", str(sync_copy)])
+
     env = os.environ.copy()
     existing_pp = env.get("PYTHONPATH", "")
     src_str = str(SRC_ROOT)
@@ -341,10 +361,20 @@ def _run_hf_subprocess(
         tail = "\n".join(log_path.read_text(encoding="utf-8", errors="replace").splitlines()[-40:])
         raise RuntimeError(f"HF worker task={task} failed (code={ret}). Log tail:\n{tail}")
 
-    records: list[dict[str, Any]] = []
-    for line in output_jsonl.read_text(encoding="utf-8").splitlines():
-        if line.strip():
-            records.append(json.loads(line))
+    records = read_jsonl_tolerant(output_jsonl_path)
+    if append:
+        if "page_num" in manifest[0]:
+            wanted_pages = {int(m["page_num"]) for m in manifest}
+            by_page = {
+                int(r["page_num"]): r
+                for r in records
+                if "page_num" in r and int(r["page_num"]) in wanted_pages
+            }
+            return [by_page[int(m["page_num"])] for m in manifest if int(m["page_num"]) in by_page]
+        if "item_id" in manifest[0]:
+            wanted_ids = {m["item_id"] for m in manifest}
+            by_id = {r["item_id"]: r for r in records if "item_id" in r and r["item_id"] in wanted_ids}
+            return [by_id[m["item_id"]] for m in manifest if m["item_id"] in by_id]
     return records
 
 
@@ -358,6 +388,10 @@ class RealGPUOCRBackendRunner:
     ) -> None:
         self.llama_server_bin = llama_server_bin or resolve_llama_server_bin()
         self.profile = profile
+        self._checkpoint_store: CheckpointStore | None = None
+
+    def set_checkpoint_store(self, store: CheckpointStore | None) -> None:
+        self._checkpoint_store = store
 
     def run_phase1_model1(
         self,
@@ -367,12 +401,15 @@ class RealGPUOCRBackendRunner:
         work_dir: Path,
         log_dir: Path,
     ) -> list[Model1PageResult]:
+        if not pages:
+            return []
         if inventory.chandra_ocr_2 is None or not inventory.chandra_ocr_2.exists():
             raise FileNotFoundError(
                 "Chandra-OCR-2 model directory not found. Check --models-root or dual_gpu_pipeline.yaml."
             )
         dtype = "float16" if inventory.profile == "rig2" else "bfloat16"
         manifest = [{"page_num": p.page_num, "image_path": str(p.image_path)} for p in pages]
+        ckpt = self._checkpoint_store if (self._checkpoint_store and self._checkpoint_store.enabled) else None
         rows = _run_hf_subprocess(
             task="chandra",
             model_path=inventory.chandra_ocr_2,
@@ -381,6 +418,9 @@ class RealGPUOCRBackendRunner:
             log_path=log_dir / "phase1_chandra.log",
             dtype=dtype,
             max_new_tokens=8192,
+            output_jsonl=ckpt.local_path_for(PHASE1_M1_FILE) if ckpt else None,
+            append=bool(ckpt),
+            sync_copy=ckpt.sync_path_for(PHASE1_M1_FILE) if ckpt else None,
         )
         return [Model1PageResult.model_validate(r) for r in rows]
 
@@ -392,6 +432,8 @@ class RealGPUOCRBackendRunner:
         work_dir: Path,
         log_dir: Path,
     ) -> list[Model2PageResult]:
+        if not pages:
+            return []
         m2_cfg = config.phase1.model2_blind_verifier.primary
         keep_hf = config.output_format.markdown_html_rules.keep_header_footer
         min_long = m2_cfg.image_min_long_side_px
@@ -460,23 +502,25 @@ class RealGPUOCRBackendRunner:
                         plain = typhoon_elements_to_plain_text(
                             elements, raw_fallback=raw_text, keep_header_footer=keep_hf
                         )
-                        results.append(
-                            Model2PageResult(
-                                page_num=page.page_num,
-                                raw_text=raw_text,
-                                plain_text=plain,
-                                elements=elements,
-                                recovered_truncated=truncated,
-                                repetition_loop_detected=loop_hit,
-                                elapsed_s=elapsed,
-                                peak_vram_gib=used_gib,
-                            )
+                        page_res = Model2PageResult(
+                            page_num=page.page_num,
+                            raw_text=raw_text,
+                            plain_text=plain,
+                            elements=elements,
+                            recovered_truncated=truncated,
+                            repetition_loop_detected=loop_hit,
+                            elapsed_s=elapsed,
+                            peak_vram_gib=used_gib,
                         )
+                        results.append(page_res)
+                        if self._checkpoint_store and self._checkpoint_store.enabled:
+                            self._checkpoint_store.append_record(PHASE1_M2_FILE, page_res.model_dump())
             return results
 
         if inventory.typhoon_ocr2_safetensors is not None:
             dtype = "float16" if inventory.profile == "rig2" else "bfloat16"
             manifest = [{"page_num": p.page_num, "image_path": str(p.image_path)} for p in pages]
+            ckpt = self._checkpoint_store if (self._checkpoint_store and self._checkpoint_store.enabled) else None
             rows = _run_hf_subprocess(
                 task="typhoon_ocr2",
                 model_path=inventory.typhoon_ocr2_safetensors,
@@ -485,6 +529,9 @@ class RealGPUOCRBackendRunner:
                 log_path=log_dir / "phase1_typhoon_hf.log",
                 dtype=dtype,
                 max_new_tokens=m2_cfg.max_tokens,
+                output_jsonl=ckpt.local_path_for(PHASE1_M2_FILE) if ckpt else None,
+                append=bool(ckpt),
+                sync_copy=ckpt.sync_path_for(PHASE1_M2_FILE) if ckpt else None,
             )
             results = []
             for r in rows:
@@ -601,22 +648,29 @@ class RealGPUOCRBackendRunner:
                         raw_content = str(resp.json()["choices"][0]["message"]["content"])
                         json_text = _extract_json_object_text(raw_content)
                         parsed = CorrectedBlock.model_validate_json(json_text)
-                        outcomes.append(
-                            RepairCandidateOutcome(
-                                candidate_name=candidate_name,
-                                model_file=model_path.name,
-                                raw_response=raw_content,
-                                corrected_text=parsed.corrected_text,
-                                preserved_numeral_style=parsed.preserved_numeral_style,
-                                matched_entities=parsed.matched_entities,
-                                citation_doc_ids=parsed.citation_doc_ids,
-                                confidence_flag=parsed.confidence_flag,
-                                requires_human_review=parsed.requires_human_review,
-                                parse_ok=True,
-                                peak_vram_gib=peak_vram,
-                                elapsed_s=round(time.perf_counter() - t0, 3),
-                            )
+                        outcome = RepairCandidateOutcome(
+                            candidate_name=candidate_name,
+                            model_file=model_path.name,
+                            raw_response=raw_content,
+                            corrected_text=parsed.corrected_text,
+                            preserved_numeral_style=parsed.preserved_numeral_style,
+                            matched_entities=parsed.matched_entities,
+                            citation_doc_ids=parsed.citation_doc_ids,
+                            confidence_flag=parsed.confidence_flag,
+                            requires_human_review=parsed.requires_human_review,
+                            parse_ok=True,
+                            peak_vram_gib=peak_vram,
+                            elapsed_s=round(time.perf_counter() - t0, 3),
                         )
+                        outcomes.append(outcome)
+                        if self._checkpoint_store and self._checkpoint_store.enabled:
+                            self._checkpoint_store.append_record(
+                                phase2_candidate_filename(candidate_name),
+                                {
+                                    "task_key": repair_task_key(int(task["page_num"]), str(task["block_id"])),
+                                    **outcome.model_dump(),
+                                },
+                            )
                         continue
                     except Exception as exc:
                         peak_vram = max(peak_vram, query_nvidia_smi_vram()[0])
@@ -737,7 +791,17 @@ class RealGPUOCRBackendRunner:
                             resp = client.post(f"{srv.base_url}/chat/completions", json=payload)
                             resp.raise_for_status()
                             raw_txt = str(resp.json()["choices"][0]["message"]["content"])
-                            outcomes.append(_parse_verdict(raw_txt, verifier_name, round(time.perf_counter() - t0, 3)))
+                            rev_out = _parse_verdict(raw_txt, verifier_name, round(time.perf_counter() - t0, 3))
+                            outcomes.append(rev_out)
+                            if (
+                                self._checkpoint_store
+                                and self._checkpoint_store.enabled
+                                and "reverify_key" in task
+                            ):
+                                self._checkpoint_store.append_record(
+                                    PHASE2_REVERIFY_FILE,
+                                    {"task_key": str(task["reverify_key"]), **rev_out.model_dump()},
+                                )
                         except Exception as exc:
                             outcomes.append(
                                 ReverifyOutcome(

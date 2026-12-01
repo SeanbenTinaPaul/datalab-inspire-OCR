@@ -63,6 +63,17 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--pipeline-config", type=Path, default=None, help="Path to dual_gpu_pipeline.yaml")
     parser.add_argument("--rag-config", type=Path, default=None, help="Path to rag_settings.yaml")
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="Resume from per-page/per-block JSONL checkpoints without rerunning completed work",
+    )
+    parser.add_argument(
+        "--checkpoint-sync-dir",
+        type=Path,
+        default=None,
+        help="Optional persistent sync root (e.g. Google Drive) mirrored atomically during execution",
+    )
     return parser
 
 
@@ -103,6 +114,8 @@ def main(argv: list[str] | None = None) -> int:
         page_range=args.page_range,
         ab_test=args.ab_test,
         skip_phase2=args.skip_phase2,
+        resume=args.resume,
+        checkpoint_sync_dir=args.checkpoint_sync_dir,
     )
     print(
         json.dumps(

@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+import shutil
 import socket
 from pathlib import Path
 from typing import Any
 
+import pytest
 from PIL import Image, ImageDraw
 
 from dual_gpu_ocr.backends import (
@@ -15,6 +17,13 @@ from dual_gpu_ocr.backends import (
     RepairCandidateOutcome,
     ReverifyOutcome,
     _pick_free_loopback_port,
+)
+from dual_gpu_ocr.checkpoint import (
+    PHASE1_M1_FILE,
+    CheckpointStore,
+    phase2_candidate_filename,
+    read_jsonl_tolerant,
+    repair_task_key,
 )
 from dual_gpu_ocr.chandra_parser import (
     apply_repairs_to_blocks,
@@ -512,3 +521,169 @@ def test_triage_procurement_url_ebidding_not_flagged_as_rag_anomaly(tmp_path: Pa
     for fl in res_iso.flagged_blocks:
         for cand in fl.details.get("rag_candidates", []):
             assert "cas_no" not in str(cand.get("via", "")).lower()
+
+
+def test_checkpoint_resume_recovers_mid_run_across_all_stages(tmp_path: Path) -> None:
+    multi_pdf = tmp_path / "multi.pdf"
+    p_img = Image.new("RGB", (400, 500), "white")
+    p_img.save(multi_pdf, "PDF", save_all=True, append_images=[p_img.copy()])
+
+    models_root = tmp_path / "drive_models"
+    gemma_gguf = _touch(models_root / "gemma-4-26B" / "gemma-4-26B-A4B-it-qat-UD-Q4_K_XL.gguf")
+    gemma_mm = _touch(models_root / "gemma-4-26B" / "mmproj-F16.gguf")
+    qwen_gguf = _touch(models_root / "Qwen3.6-35B" / "Qwen3.6-35B-A3B-UD-IQ4_XS.gguf")
+    qwen_mm = _touch(models_root / "Qwen3.6-35B" / "mmproj-F16.gguf")
+
+    pipe_cfg = load_pipeline_config()
+    rag_settings = RAGSettings.for_workspace(tmp_path / "rag_ws")
+    rag_plugin = GroundedCorrectionPlugin(settings=rag_settings)
+    inv = ModelInventory(
+        profile="colab-a100",
+        models_root=models_root,
+        gemma4_gguf=gemma_gguf,
+        gemma4_mmproj=gemma_mm,
+        qwen36_gguf=qwen_gguf,
+        qwen36_mmproj=qwen_mm,
+    )
+
+    class _CrashingBackend(_FakeBackend):
+        def __init__(self) -> None:
+            self.crash_mode: str | None = None
+            self.ckpt: CheckpointStore | None = None
+            self.m1_calls: list[list[int]] = []
+            self.m2_calls: list[list[int]] = []
+            self.p2_calls: list[tuple[str, int]] = []
+            self.rev_calls: list[int] = []
+
+        def set_checkpoint_store(self, store: CheckpointStore | None) -> None:
+            self.ckpt = store
+
+        def reset_counts(self) -> None:
+            self.m1_calls.clear()
+            self.m2_calls.clear()
+            self.p2_calls.clear()
+            self.rev_calls.clear()
+
+        def run_phase1_model1(self, pages, inventory, config, work_dir, log_dir):
+            self.m1_calls.append([p.page_num for p in pages])
+            out = super().run_phase1_model1(pages, inventory, config, work_dir, log_dir)
+            if self.crash_mode == "mid_m1":
+                assert self.ckpt is not None
+                self.ckpt.append_record(PHASE1_M1_FILE, out[0].model_dump())
+                raise RuntimeError("Simulated Wi-Fi/VM loss mid Chandra")
+            return out
+
+        def run_phase1_model2(self, pages, inventory, config, work_dir, log_dir):
+            self.m2_calls.append([p.page_num for p in pages])
+            return super().run_phase1_model2(pages, inventory, config, work_dir, log_dir)
+
+        def run_phase2_candidate(self, candidate_name, model_path, mmproj_path, tasks, config, log_dir):
+            self.p2_calls.append((candidate_name, len(tasks)))
+            out = super().run_phase2_candidate(
+                candidate_name, model_path, mmproj_path, tasks, config, log_dir
+            )
+            if self.crash_mode == "mid_p2_b" and candidate_name == "qwen36_35b_a3b":
+                assert self.ckpt is not None
+                t0 = tasks[0]
+                self.ckpt.append_record(
+                    phase2_candidate_filename(candidate_name),
+                    {"task_key": repair_task_key(t0["page_num"], t0["block_id"]), **out[0].model_dump()},
+                )
+                raise RuntimeError("Simulated crash mid Candidate B")
+            return out
+
+        def run_closed_loop_reverify(self, tasks, inventory, config, work_dir, log_dir):
+            self.rev_calls.append(len(tasks))
+            return super().run_closed_loop_reverify(tasks, inventory, config, work_dir, log_dir)
+
+    backend = _CrashingBackend()
+    orch = DualGPUOrchestrator(
+        pipeline_config=pipe_cfg,
+        rag_settings=rag_settings,
+        inventory=inv,
+        backend=backend,
+        rag_plugin=rag_plugin,
+        profile="colab-a100",
+    )
+    out_dir = tmp_path / "out_local"
+    sync_dir = tmp_path / "drive_sync"
+
+    # Run 1: crash after Chandra page 1
+    backend.crash_mode = "mid_m1"
+    with pytest.raises(RuntimeError, match="mid Chandra"):
+        orch.run(multi_pdf, output_dir=out_dir, dpi=100, ab_test=True, resume=True, checkpoint_sync_dir=sync_dir)
+    assert len(read_jsonl_tolerant(sync_dir / "_checkpoints" / PHASE1_M1_FILE)) == 1
+
+    # Simulate local VM disk wipe + Run 2: resume Chandra (only page 2), crash mid Candidate B
+    shutil.rmtree(out_dir)
+    backend.reset_counts()
+    backend.crash_mode = "mid_p2_b"
+    with pytest.raises(RuntimeError, match="mid Candidate B"):
+        orch.run(multi_pdf, output_dir=out_dir, dpi=100, ab_test=True, resume=True, checkpoint_sync_dir=sync_dir)
+    assert backend.m1_calls == [[2]]
+    assert backend.m2_calls == [[1, 2]]
+    assert [c[0] for c in backend.p2_calls] == ["gemma4_26b_a4b_qat", "qwen36_35b_a3b"]
+    total_flagged = backend.p2_calls[0][1]
+    assert total_flagged >= 4
+
+    # Simulate another local VM disk wipe + Run 3: resume only remaining Candidate B tasks + Reverify
+    shutil.rmtree(out_dir)
+    backend.reset_counts()
+    backend.crash_mode = None
+    res3 = orch.run(
+        multi_pdf, output_dir=out_dir, dpi=100, ab_test=True, resume=True, checkpoint_sync_dir=sync_dir
+    )
+    assert backend.m1_calls == []
+    assert backend.m2_calls == []
+    assert backend.p2_calls == [("qwen36_35b_a3b", total_flagged - 1)]
+    assert backend.rev_calls == [total_flagged]
+    assert res3.total_pages_processed == 2
+
+    # Run 4: full idempotent resume executes 0 backend calls
+    backend.reset_counts()
+    res4 = orch.run(
+        multi_pdf, output_dir=out_dir, dpi=100, ab_test=True, resume=True, checkpoint_sync_dir=sync_dir
+    )
+    assert backend.m1_calls == []
+    assert backend.m2_calls == []
+    assert backend.p2_calls == []
+    assert backend.rev_calls == []
+    assert res4.perf_summary["resumed_from_checkpoint"] is True
+    assert res4.perf_summary["resume_stats"]["m1_reused"] == 2
+    assert res4.perf_summary["resume_stats"]["m2_reused"] == 2
+
+
+def test_checkpoint_corrupt_tail_meta_mismatch_and_legacy_chandra_import(tmp_path: Path) -> None:
+    corrupt_jsonl = tmp_path / "partial.jsonl"
+    corrupt_jsonl.write_text(
+        '{"page_num": 1, "raw_html": "<p>a</p>"}\n'
+        '{"page_num": 2, "raw_html": "<p>b</p>"}\n'
+        '{"page_num": 3, "raw_html": "truncated_no_brace',
+        encoding="utf-8",
+    )
+    rows = read_jsonl_tolerant(corrupt_jsonl)
+    assert [r["page_num"] for r in rows] == [1, 2]
+
+    out_dir = tmp_path / "out"
+    sync_dir = tmp_path / "sync"
+    legacy = tmp_path / "chandra_results.jsonl"
+    legacy.write_text(
+        '{"page_num": 1, "raw_html": "<p>legacy</p>", "token_count": 5, "elapsed_s": 1.0, "peak_vram_gib": 9.5}\n'
+        '{"page_num": 2, "raw_html": "half_written',
+        encoding="utf-8",
+    )
+
+    store = CheckpointStore(out_dir, enabled=True, sync_dir=sync_dir)
+    pulled = store.pull_from_sync(legacy_chandra_paths=[legacy])
+    assert pulled.get("legacy_chandra_imported") == 1
+    assert len(read_jsonl_tolerant(store.local_path_for(PHASE1_M1_FILE))) == 1
+    assert len(read_jsonl_tolerant(store.sync_path_for(PHASE1_M1_FILE))) == 1
+
+    store.validate_or_write_meta(pdf_name="ebid.pdf", pdf_size=12345, dpi=240, page_range="1")
+    # Expanding page_range must succeed
+    store.validate_or_write_meta(pdf_name="ebid.pdf", pdf_size=12345, dpi=240, page_range="1-17")
+    # Different PDF or DPI must reject mismatched checkpoint
+    with pytest.raises(ValueError, match="mismatch"):
+        store.validate_or_write_meta(pdf_name="other.pdf", pdf_size=12345, dpi=240, page_range="1-17")
+    with pytest.raises(ValueError, match="mismatch"):
+        store.validate_or_write_meta(pdf_name="ebid.pdf", pdf_size=12345, dpi=150, page_range="1-17")

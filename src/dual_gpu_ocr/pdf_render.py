@@ -56,6 +56,7 @@ def render_pdf_pages(
     *,
     dpi: int = 240,
     page_range: str | None = None,
+    reuse_existing: bool = False,
 ) -> list[RenderedPage]:
     """Render selected pages of `pdf_path` to RGB PNGs via CPU `pypdfium2` (0 VRAM)."""
     src = Path(pdf_path)
@@ -72,12 +73,30 @@ def render_pdf_pages(
         total = len(doc)
         selected_pages = parse_page_range(page_range, total)
         for page_num in selected_pages:
+            out_path = dest_dir / f"page_{page_num:04d}.png"
+            if reuse_existing and out_path.exists():
+                try:
+                    with Image.open(out_path) as existing_img:
+                        existing_img.verify()
+                    with Image.open(out_path) as existing_img:
+                        w, h = existing_img.size
+                    rendered.append(
+                        RenderedPage(
+                            page_num=page_num,
+                            image_path=out_path,
+                            width=w,
+                            height=h,
+                            dpi=dpi,
+                        )
+                    )
+                    continue
+                except Exception:
+                    pass
             page = doc[page_num - 1]
             bitmap = None
             try:
                 bitmap = page.render(scale=scale)
                 pil_img = bitmap.to_pil().convert("RGB")
-                out_path = dest_dir / f"page_{page_num:04d}.png"
                 pil_img.save(out_path, format="PNG")
                 rendered.append(
                     RenderedPage(
