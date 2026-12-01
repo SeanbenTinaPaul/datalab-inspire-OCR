@@ -87,7 +87,9 @@ class DualGPUOrchestrator:
         self.profile = profile
         self.inventory = inventory or discover_models(None, self.config, profile=profile)
         self.llama_server_bin = llama_server_bin or resolve_llama_server_bin()
-        self.backend: OCRBackendRunner = backend or RealGPUOCRBackendRunner(self.llama_server_bin)
+        self.backend: OCRBackendRunner = backend or RealGPUOCRBackendRunner(
+            self.llama_server_bin, profile=profile
+        )
         self._rag_plugin = rag_plugin
 
     def _get_rag_plugin(self) -> GroundedCorrectionPlugin:

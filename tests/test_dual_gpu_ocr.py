@@ -390,3 +390,41 @@ def test_orchestrator_end_to_end_mock_writeback(tmp_path: Path, scanned_pdf: Pat
     assert res.auto_verified_count == 1
     assert res.require_human_review_count == 1
     assert any((out_dir / "crops").glob("*.png"))
+
+
+def test_discover_models_exact_drive_category_layout_no_mmproj_leak(tmp_path: Path) -> None:
+    """Mirror Google Drive `phase1_ocr/` + `phase2_repair/` layout; missing P220 mmproj must stay None."""
+    root = tmp_path / "AI" / "model from HF" / "models"
+    p1 = root / "phase1_ocr"
+    p2 = root / "phase2_repair"
+
+    _touch(p1 / "chandra-ocr-2" / "config.json", "{}")
+    _touch(p1 / "chandra-ocr-2" / "model.safetensors", "w")
+    _touch(p1 / "typhoon-ocr2-2b" / "config.json", "{}")
+    _touch(p1 / "typhoon-ocr2-2b" / "model.safetensors", "w")
+    _touch(p1 / "typhoon-ocr1.5-2b" / "config.json", "{}")
+    _touch(p1 / "typhoon-ocr1.5-2b" / "model.safetensors", "w")
+
+    _touch(p1 / "typhoon-ocr2-2b-gguf" / "typhoon-ocr2-2b-f16.gguf")
+    _touch(p1 / "typhoon-ocr2-2b-gguf" / "mmproj-typhoon-ocr2-2b-f16.gguf")
+    # p220 deliberately has no mmproj -> must NOT pick typhoon's mmproj from sibling folder
+    _touch(p1 / "p220-thaiocr-9b-gguf" / "P220-ThaiOCR-9B-Q8_0.gguf")
+
+    _touch(p2 / "gemma-4-26b-a4b-it-qat-gguf" / "gemma-4-26B-A4B-it-qat-UD-Q4_K_XL.gguf")
+    _touch(p2 / "gemma-4-26b-a4b-it-qat-gguf" / "mmproj-F16.gguf")
+    _touch(p2 / "qwen3.6-35b-a3b-gguf" / "Qwen3.6-35B-A3B-UD-IQ4_XS.gguf")
+    _touch(p2 / "qwen3.6-35b-a3b-gguf" / "mmproj-F16.gguf")
+
+    inv = discover_models(root, load_pipeline_config(), profile="colab-l4")
+    assert inv.profile == "colab-l4"
+    assert inv.chandra_ocr_2 == p1 / "chandra-ocr-2"
+    assert inv.typhoon_ocr2_safetensors == p1 / "typhoon-ocr2-2b"
+    assert inv.typhoon_ocr15_safetensors == p1 / "typhoon-ocr1.5-2b"
+    assert inv.typhoon_ocr2_gguf == p1 / "typhoon-ocr2-2b-gguf" / "typhoon-ocr2-2b-f16.gguf"
+    assert inv.typhoon_ocr2_mmproj == p1 / "typhoon-ocr2-2b-gguf" / "mmproj-typhoon-ocr2-2b-f16.gguf"
+    assert inv.p220_gguf == p1 / "p220-thaiocr-9b-gguf" / "P220-ThaiOCR-9B-Q8_0.gguf"
+    assert inv.p220_mmproj is None
+    assert inv.gemma4_gguf == p2 / "gemma-4-26b-a4b-it-qat-gguf" / "gemma-4-26B-A4B-it-qat-UD-Q4_K_XL.gguf"
+    assert inv.gemma4_mmproj == p2 / "gemma-4-26b-a4b-it-qat-gguf" / "mmproj-F16.gguf"
+    assert inv.qwen36_gguf == p2 / "qwen3.6-35b-a3b-gguf" / "Qwen3.6-35B-A3B-UD-IQ4_XS.gguf"
+    assert inv.qwen36_mmproj == p2 / "qwen3.6-35b-a3b-gguf" / "mmproj-F16.gguf"

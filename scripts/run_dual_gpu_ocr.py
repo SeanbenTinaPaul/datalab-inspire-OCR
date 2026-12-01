@@ -26,7 +26,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("pdf_path", type=Path, help="Input PDF document path")
     parser.add_argument(
         "--profile",
-        choices=["colab-a100", "rig2"],
+        choices=["colab-a100", "colab-l4", "rig2"],
         default="colab-a100",
         help="Execution hardware profile",
     )

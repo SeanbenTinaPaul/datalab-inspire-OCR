@@ -18,7 +18,7 @@ import httpx
 from PIL import Image
 from pydantic import BaseModel, Field
 
-from dual_gpu_ocr.config import ModelInventory, PipelineConfig
+from dual_gpu_ocr.config import ModelInventory, PipelineConfig, ProfileName
 from dual_gpu_ocr.pdf_render import RenderedPage, upscale_min_long
 from dual_gpu_ocr.typhoon_parser import (
     TYPHOON_V2_PROMPT,
@@ -332,10 +332,15 @@ def _run_hf_subprocess(
 
 
 class RealGPUOCRBackendRunner:
-    """Production backend runner supporting Colab A100 single-GPU swap & Rig 2 Dual-GPU."""
+    """Production backend runner supporting Colab A100/L4 single-GPU swap & Rig 2 Dual-GPU."""
 
-    def __init__(self, llama_server_bin: Path | None = None) -> None:
+    def __init__(
+        self,
+        llama_server_bin: Path | None = None,
+        profile: ProfileName = "colab-a100",
+    ) -> None:
         self.llama_server_bin = llama_server_bin or resolve_llama_server_bin()
+        self.profile = profile
 
     def run_phase1_model1(
         self,
@@ -505,12 +510,13 @@ class RealGPUOCRBackendRunner:
             raise FileNotFoundError("llama-server binary is required for Phase-2 GGUF repair.")
 
         kv_type = config.phase2.gpu0_repair_server.kv_cache_type
+        ctx_size = "8192" if self.profile in ("colab-l4", "rig2") else "16384"
         extra_args = [
             "--jinja",
             "-ngl",
             "999",
             "-c",
-            "16384",
+            ctx_size,
             "-fa",
             "on",
             "-ctk",

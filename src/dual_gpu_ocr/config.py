@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 PACKAGE_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PIPELINE_CONFIG_PATH = PACKAGE_ROOT / "config" / "dual_gpu_pipeline.yaml"
 
-ProfileName = Literal["colab-a100", "rig2"]
+ProfileName = Literal["colab-a100", "colab-l4", "rig2"]
 
 
 class PDFRenderConfig(BaseModel):
@@ -315,13 +315,14 @@ def _pick_companion_mmproj(
     if gguf_path is not None:
         same_dir = [p for p in all_ggufs if p.parent == gguf_path.parent and "mmproj" in p.name.lower()]
         if not same_dir:
-            # Check parent/sibling folders within 2 hops (e.g., snapshots/<rev>)
+            # Check sibling folders ONLY inside Hugging Face `snapshots/<rev>` cache layouts
             base_parent = gguf_path.parent.parent
-            same_dir = [
-                p
-                for p in all_ggufs
-                if "mmproj" in p.name.lower() and base_parent in p.parents
-            ]
+            if base_parent.name.lower() == "snapshots":
+                same_dir = [
+                    p
+                    for p in all_ggufs
+                    if "mmproj" in p.name.lower() and base_parent in p.parents
+                ]
         candidates.extend(same_dir)
 
     if not candidates:
