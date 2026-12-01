@@ -1,4 +1,4 @@
-"""Network-loss- and VM-reset-resilient launcher for `run_dual_gpu_ocr.py` on Colab/Linux."""
+"""Network-loss-, VM-reset-, and credit-safe launcher for `run_dual_gpu_ocr.py` on Colab/Linux."""
 
 from __future__ import annotations
 
@@ -8,6 +8,8 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import urllib.error
+import urllib.request
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = PROJECT_ROOT / "src"
@@ -28,6 +30,22 @@ DEFAULT_ACTIVE_MODEL_SUBDIRS = (
     "phase2_repair/gemma-4-26b-a4b-it-qat-gguf",
     "phase2_repair/qwen3.6-35b-a3b-gguf",
 )
+
+
+def request_colab_unassign(runtime_addr: str | None = None, *, timeout_s: float = 15.0) -> bool:
+    """POST to Colab's in-VM ``TBE_RUNTIME_ADDR/unassign`` endpoint; works even when Wi-Fi is down."""
+    addr = (runtime_addr if runtime_addr is not None else os.environ.get("TBE_RUNTIME_ADDR", "")).strip()
+    if not addr:
+        return False
+    if not addr.startswith(("http://", "https://")):
+        addr = f"http://{addr}"
+    url = f"{addr.rstrip('/')}/unassign"
+    req = urllib.request.Request(url, data=b"", method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+            return 200 <= int(getattr(resp, "status", 0)) < 300
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+        return False
 
 
 def _read_pid_file(pid_file: Path) -> int | None:
@@ -125,9 +143,100 @@ def _print_status(
     return running
 
 
+def _build_runner_script(
+    *,
+    ocr_cmd_quoted: str,
+    unassign_cmd_quoted: str,
+    pid_file: Path,
+    rc_file: Path,
+    output_dir: Path,
+    sync_dir: Path,
+    log_file: Path,
+    final_mirror: Path,
+    auto_unassign: bool,
+    grace_seconds: int,
+    max_stall_minutes: int,
+    cancel_unassign_file: Path,
+) -> str:
+    stall_secs = max(0, int(max_stall_minutes)) * 60
+    grace_secs = max(0, int(grace_seconds))
+    sync_ckpt = sync_dir / "_checkpoints"
+    local_ckpt = output_dir / "_checkpoints"
+
+    lines = [
+        "#!/usr/bin/env bash",
+        "set -u",
+        f'echo $$ > "{pid_file}"',
+        f'trap \'rm -f "{pid_file}"\' EXIT',
+        f'SYNC_CKPT="{sync_ckpt}"',
+        f'LOCAL_CKPT="{local_ckpt}"',
+        'sync_ckpts() {',
+        '  if [ -d "$LOCAL_CKPT" ]; then',
+        '    mkdir -p "$SYNC_CKPT" 2>/dev/null || true',
+        '    cp -ru "$LOCAL_CKPT/." "$SYNC_CKPT/" 2>/dev/null || true',
+        '  fi',
+        '}',
+        f"{ocr_cmd_quoted} &",
+        "OCR_PID=$!",
+        "STALLED=0",
+    ]
+    if stall_secs > 0:
+        lines.extend(
+            [
+                f"MAX_STALL={stall_secs}",
+                'while kill -0 "$OCR_PID" 2>/dev/null; do',
+                "  sleep 60",
+                '  kill -0 "$OCR_PID" 2>/dev/null || break',
+                f'  NEWEST=$("{sys.executable}" -c "import os, pathlib, time; '
+                "ps=[p for d in (pathlib.Path(r'" + str(output_dir) + "'), pathlib.Path(r'" + str(log_file) + "')) "
+                "if d.exists() for p in ([d] if d.is_file() else list(d.rglob('*'))) if p.is_file()]; "
+                'print(int(time.time() - max((p.stat().st_mtime for p in ps), default=time.time())))" 2>/dev/null || echo 0)',
+                '  if [ "$NEWEST" -gt "$MAX_STALL" ]; then',
+                '    echo "[watchdog] Stalled for ${NEWEST}s (> ${MAX_STALL}s); syncing checkpoints and stopping PID $OCR_PID"',
+                "    sync_ckpts",
+                "    STALLED=1",
+                '    kill -TERM "$OCR_PID" 2>/dev/null || true',
+                "    sleep 5",
+                '    kill -KILL "$OCR_PID" 2>/dev/null || true',
+                "    break",
+                "  fi",
+                "done",
+            ]
+        )
+    lines.extend(
+        [
+            'wait "$OCR_PID"',
+            "rc=$?",
+            f'echo "$rc" > "{rc_file}"',
+            "sync_ckpts",
+            'if [ "$rc" -eq 0 ]; then',
+            f'  mkdir -p "{final_mirror}"',
+            f'  cp -ru "{output_dir}/." "{final_mirror}/" 2>/dev/null || true',
+            "fi",
+        ]
+    )
+    if auto_unassign:
+        lines.extend(
+            [
+                f'CANCEL_FILE="{cancel_unassign_file}"',
+                'if [ "$STALLED" -eq 0 ] && [ "' + str(grace_secs) + '" -gt 0 ]; then',
+                f'  echo "[watchdog] Waiting {grace_secs}s before Colab runtime.unassign() (touch $CANCEL_FILE to cancel)"',
+                f"  sleep {grace_secs}",
+                "fi",
+                'if [ ! -e "$CANCEL_FILE" ]; then',
+                '  echo "[watchdog] Requesting Colab runtime unassign to stop credit billing..."',
+                f"  {unassign_cmd_quoted} || true",
+                "else",
+                '  echo "[watchdog] Auto-unassign cancelled ($CANCEL_FILE exists)."',
+                "fi",
+            ]
+        )
+    return "\n".join(lines) + "\n"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Idempotent crash- and network-loss-resilient launcher for dual_gpu_ocr."
+        description="Idempotent crash-, network-loss-, and credit-safe launcher for dual_gpu_ocr."
     )
     parser.add_argument(
         "pdf_path",
@@ -156,7 +265,29 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--rc-file", type=Path, default=Path("/content/logs/ebidcontest_resumable.rc"))
     parser.add_argument("--pid-file", type=Path, default=Path("/content/logs/ebidcontest_resumable.pid"))
     parser.add_argument("--status", action="store_true", help="Inspect running PID & checkpoints only")
+    parser.add_argument(
+        "--auto-unassign",
+        action="store_true",
+        help="Call Colab TBE_RUNTIME_ADDR/unassign after finish/stall grace window to stop credit billing",
+    )
+    parser.add_argument("--unassign-grace-seconds", type=int, default=180)
+    parser.add_argument("--max-stall-minutes", type=int, default=25)
+    parser.add_argument(
+        "--cancel-unassign-file",
+        type=Path,
+        default=Path("/content/cancel_auto_unassign"),
+    )
+    parser.add_argument(
+        "--unassign-now",
+        action="store_true",
+        help="Immediately call TBE_RUNTIME_ADDR/unassign and exit 0 on success or 1 on failure",
+    )
     args = parser.parse_args(argv)
+
+    if args.unassign_now:
+        ok = request_colab_unassign()
+        print("colab_unassign:", ok)
+        return 0 if ok else 1
 
     running = _print_status(
         output_dir=args.output_dir,
@@ -207,18 +338,22 @@ def main(argv: list[str] | None = None) -> int:
         extra_args.extend(["--page-range", f'"{args.page_range}"'])
 
     final_mirror = args.drive_sync_dir / f"{args.pdf_path.stem}_final"
+    unassign_cmd = f'"{sys.executable}" "{Path(__file__).resolve()}" --unassign-now'
     runner_script.write_text(
-        "#!/usr/bin/env bash\n"
-        "set -u\n"
-        f'echo $$ > "{args.pid_file}"\n'
-        f'trap \'rm -f "{args.pid_file}"\' EXIT\n'
-        f'{" ".join(extra_args)}\n'
-        "rc=$?\n"
-        f'echo "$rc" > "{args.rc_file}"\n'
-        'if [ "$rc" -eq 0 ]; then\n'
-        f'  mkdir -p "{final_mirror}"\n'
-        f'  cp -ru "{args.output_dir}/." "{final_mirror}/" 2>/dev/null || true\n'
-        "fi\n",
+        _build_runner_script(
+            ocr_cmd_quoted=" ".join(extra_args),
+            unassign_cmd_quoted=unassign_cmd,
+            pid_file=args.pid_file,
+            rc_file=args.rc_file,
+            output_dir=args.output_dir,
+            sync_dir=args.drive_sync_dir,
+            log_file=args.log_file,
+            final_mirror=final_mirror,
+            auto_unassign=args.auto_unassign,
+            grace_seconds=args.unassign_grace_seconds,
+            max_stall_minutes=args.max_stall_minutes,
+            cancel_unassign_file=args.cancel_unassign_file,
+        ),
         encoding="utf-8",
     )
     runner_script.chmod(0o755)

@@ -687,3 +687,60 @@ def test_checkpoint_corrupt_tail_meta_mismatch_and_legacy_chandra_import(tmp_pat
         store.validate_or_write_meta(pdf_name="other.pdf", pdf_size=12345, dpi=240, page_range="1-17")
     with pytest.raises(ValueError, match="mismatch"):
         store.validate_or_write_meta(pdf_name="ebid.pdf", pdf_size=12345, dpi=150, page_range="1-17")
+
+
+def test_colab_resumable_unassign_helper(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import importlib.util
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    spec = importlib.util.spec_from_file_location(
+        "colab_resumable_launch",
+        Path(__file__).resolve().parents[1] / "scripts" / "colab_resumable_launch.py",
+    )
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    monkeypatch.delenv("TBE_RUNTIME_ADDR", raising=False)
+    assert mod.request_colab_unassign() is False
+    assert mod.request_colab_unassign("") is False
+
+    seen_paths: list[str] = []
+
+    class _Handler(BaseHTTPRequestHandler):
+        def do_POST(self) -> None:  # noqa: N802
+            seen_paths.append(self.path)
+            self.send_response(200)
+            self.end_headers()
+
+        def log_message(self, format: str, *args: Any) -> None:
+            return
+
+    server = HTTPServer(("127.0.0.1", 0), _Handler)
+    port = int(server.server_port)
+    thr = threading.Thread(target=server.serve_forever, daemon=True)
+    thr.start()
+    try:
+        assert mod.request_colab_unassign(f"127.0.0.1:{port}") is True
+        assert seen_paths == ["/unassign"]
+    finally:
+        server.shutdown()
+        server.server_close()
+
+    rc_status = mod.main(
+        [
+            "--status",
+            "--output-dir",
+            str(tmp_path / "out"),
+            "--drive-sync-dir",
+            str(tmp_path / "sync"),
+            "--log-file",
+            str(tmp_path / "run.log"),
+            "--rc-file",
+            str(tmp_path / "run.rc"),
+            "--pid-file",
+            str(tmp_path / "run.pid"),
+        ]
+    )
+    assert rc_status == 0
